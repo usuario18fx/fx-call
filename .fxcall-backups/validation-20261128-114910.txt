@@ -1,0 +1,317 @@
+FX CALL 4b4010c - validation started Sat Nov 28 11:49:10 UTC 2026
+==> Essential protected files (existence only, never dump secrets)
+PRESENT frontend/app.json
+PRESENT frontend/tsconfig.json
+PRESENT frontend/scripts/cmd-guard.js
+PRESENT backend/.env
+Backend .env keys: COMPATIBLE
+Expo backend URL: PRESENT
+Backend core dependency versions: MISMATCH / MISSING
+   PyJWT expected 2.15.1 found MISSING
+   fastapi expected 0.110.1 found MISSING
+   livekit-api expected 2.0.1 found MISSING
+   motor expected 3.7.1 found MISSING
+   pydantic expected 2.14.3 found MISSING
+   pymongo expected 4.18.2 found MISSING
+   python-dotenv expected 1.2.4 found MISSING
+   uvicorn expected 0.25.0 found MISSING
+==> Backend policy suite (27)
+EE..............
+======================================================================
+ERROR: test_attention_policy (unittest.loader._FailedTest.test_attention_policy)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_attention_policy
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.11/unittest/loader.py", line 419, in _find_test_path
+    module = self._get_module_from_name(name)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/unittest/loader.py", line 362, in _get_module_from_name
+    __import__(name)
+  File "/app/tests/test_attention_policy.py", line 10, in <module>
+    from pydantic import BaseModel, Field
+ModuleNotFoundError: No module named 'pydantic'
+
+
+======================================================================
+ERROR: test_capture_policy (unittest.loader._FailedTest.test_capture_policy)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_capture_policy
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.11/unittest/loader.py", line 419, in _find_test_path
+    module = self._get_module_from_name(name)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/unittest/loader.py", line 362, in _get_module_from_name
+    __import__(name)
+  File "/app/tests/test_capture_policy.py", line 9, in <module>
+    from pydantic import BaseModel, ValidationError
+ModuleNotFoundError: No module named 'pydantic'
+
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.035s
+
+FAILED (errors=2)
+FAIL Backend policy suite (27)
+==> Backend room contract suite (5)
+E
+======================================================================
+ERROR: test_room_experience (unittest.loader._FailedTest.test_room_experience)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_room_experience
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.11/unittest/loader.py", line 419, in _find_test_path
+    module = self._get_module_from_name(name)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/unittest/loader.py", line 362, in _get_module_from_name
+    __import__(name)
+  File "/app/tests/test_room_experience.py", line 8, in <module>
+    from pydantic import BaseModel, Field, ValidationError
+ModuleNotFoundError: No module named 'pydantic'
+
+
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+FAILED (errors=1)
+FAIL Backend room contract suite (5)
+==> Backend Python compile
+PASS Backend Python compile
+==> Yarn Classic frozen install
+yarn install v1.22.22
+$ ./scripts/cmd-guard.js --preinstall
+[1/4] Resolving packages...
+warning Resolution field "@eslint/plugin-kit@0.3.4" is incompatible with requested version "@eslint/plugin-kit@^0.2.8"
+warning Resolution field "@eslint/plugin-kit@0.3.4" is incompatible with requested version "@eslint/plugin-kit@^0.4.1"
+[2/4] Fetching packages...
+[3/4] Linking dependencies...
+warning " > @expo/metro-runtime@58.0.15" has unmet peer dependency "@expo/log-box@^58.0.13".
+warning "@expo/metro-runtime > @expo/log-box@58.0.13" has unmet peer dependency "@expo/dom-webview@^58.0.2".
+warning "@livekit/react-native > @livekit/components-react@2.9.26" has unmet peer dependency "tslib@^2.6.2".
+warning "@livekit/react-native > @livekit/components-react > @livekit/components-core@0.12.17" has unmet peer dependency "tslib@^2.6.2".
+warning "expo > babel-preset-expo > @babel/plugin-proposal-decorators@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-proposal-export-default-from@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-syntax-dynamic-import@7.8.3" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-syntax-export-default-from@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-syntax-nullish-coalescing-operator@7.8.3" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-syntax-optional-chaining@7.8.3" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-async-generator-functions@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-async-to-generator@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-block-scoping@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "react-native-worklets > @babel/plugin-transform-class-properties@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-class-static-block@7.29.7" has unmet peer dependency "@babel/core@^7.12.0".
+warning "react-native-worklets > @babel/plugin-transform-classes@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-destructuring@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-export-namespace-from@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-flow-strip-types@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-for-of@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-logical-assignment-operators@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-modules-commonjs@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-named-capturing-groups-regex@7.29.7" has unmet peer dependency "@babel/core@^7.0.0".
+warning "react-native-worklets > @babel/plugin-transform-nullish-coalescing-operator@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-object-rest-spread@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-optional-catch-binding@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "react-native-worklets > @babel/plugin-transform-optional-chaining@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-parameters@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-private-methods@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-private-property-in-object@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-react-display-name@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-react-jsx@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-react-jsx-development@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-react-pure-annotations@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-runtime@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-typescript@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "react-native-worklets > @babel/plugin-transform-unicode-regex@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "react-native-worklets > @babel/preset-typescript@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-proposal-decorators > @babel/helper-create-class-features-plugin@7.29.7" has unmet peer dependency "@babel/core@^7.0.0".
+warning "expo > babel-preset-expo > @babel/plugin-proposal-decorators > @babel/plugin-syntax-decorators@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-async-generator-functions > @babel/helper-remap-async-to-generator@7.29.7" has unmet peer dependency "@babel/core@^7.0.0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-classes > @babel/helper-replace-supers@7.29.7" has unmet peer dependency "@babel/core@^7.0.0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-flow-strip-types > @babel/plugin-syntax-flow@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-named-capturing-groups-regex > @babel/helper-create-regexp-features-plugin@7.29.7" has unmet peer dependency "@babel/core@^7.0.0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-react-jsx > @babel/plugin-syntax-jsx@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-runtime > babel-plugin-polyfill-corejs2@0.4.17" has unmet peer dependency "@babel/core@^7.4.0 || ^8.0.0-0 <8.0.0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-runtime > babel-plugin-polyfill-corejs3@0.13.0" has unmet peer dependency "@babel/core@^7.4.0 || ^8.0.0-0 <8.0.0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-runtime > babel-plugin-polyfill-regenerator@0.6.8" has unmet peer dependency "@babel/core@^7.4.0 || ^8.0.0-0 <8.0.0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-typescript > @babel/plugin-syntax-typescript@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "react-native > @react-native/codegen@0.88.0" has unmet peer dependency "@babel/core@*".
+warning "expo > babel-preset-expo > @babel/plugin-transform-runtime > babel-plugin-polyfill-corejs2 > @babel/helper-define-polyfill-provider@0.6.8" has unmet peer dependency "@babel/core@^7.4.0 || ^8.0.0-0 <8.0.0".
+warning "expo-camera > barcode-detector > zxing-wasm@3.1.7" has unmet peer dependency "@types/emscripten@>=1.39.6".
+warning " > expo-router@58.0.25" has unmet peer dependency "@expo/log-box@^58.0.13".
+warning " > livekit-client@2.25.0" has unmet peer dependency "@types/dom-mediacapture-record@^1".
+warning " > react-native-dotenv@3.4.11" has unmet peer dependency "@babel/runtime@^7.20.6".
+warning " > react-native-worklets@0.13.0" has unmet peer dependency "@babel/core@*".
+warning " > react-native-worklets@0.13.0" has unmet peer dependency "@react-native/metro-config@*".
+warning "react-native-worklets > @babel/plugin-transform-arrow-functions@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "react-native-worklets > @babel/plugin-transform-shorthand-properties@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "react-native-worklets > @babel/plugin-transform-template-literals@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning Workspaces can only be enabled in private projects.
+warning Workspaces can only be enabled in private projects.
+warning Workspaces can only be enabled in private projects.
+[4/4] Building fresh packages...
+Done in 24.13s.
+PASS Yarn Classic frozen install
+==> Expo SDK-compatible native audio packages
+yarn run v1.22.22
+$ /app/frontend/node_modules/.bin/expo install expo-audio expo-file-system
+env: load .env
+env: export APP_ENV EXPO_PACKAGER_HOSTNAME EXPO_PACKAGER_PROXY_URL EXPO_PUBLIC_BACKEND_URL EXPO_TUNNEL_SUBDOMAIN EXPO_USE_FAST_RESOLVER METRO_CACHE_ROOT TRUSTED_PROXY_HOPS
+› Installing 2 SDK 58.0.0 compatible native modules using yarn
+> yarn add expo-audio@~58.0.12 expo-file-system@~58.0.15
+$ ./scripts/cmd-guard.js --preinstall
+[1/4] Resolving packages...
+warning Resolution field "@eslint/plugin-kit@0.3.4" is incompatible with requested version "@eslint/plugin-kit@^0.2.8"
+warning Resolution field "@eslint/plugin-kit@0.3.4" is incompatible with requested version "@eslint/plugin-kit@^0.4.1"
+[2/4] Fetching packages...
+[3/4] Linking dependencies...
+warning " > @expo/metro-runtime@58.0.15" has unmet peer dependency "@expo/log-box@^58.0.13".
+warning "@expo/metro-runtime > @expo/log-box@58.0.13" has unmet peer dependency "@expo/dom-webview@^58.0.2".
+warning "@livekit/react-native > @livekit/components-react@2.9.26" has unmet peer dependency "tslib@^2.6.2".
+warning "@livekit/react-native > @livekit/components-react > @livekit/components-core@0.12.17" has unmet peer dependency "tslib@^2.6.2".
+warning "expo > babel-preset-expo > @babel/plugin-proposal-decorators@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-proposal-export-default-from@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-syntax-dynamic-import@7.8.3" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-syntax-export-default-from@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-syntax-nullish-coalescing-operator@7.8.3" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-syntax-optional-chaining@7.8.3" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-async-generator-functions@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-async-to-generator@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-block-scoping@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "react-native-worklets > @babel/plugin-transform-class-properties@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-class-static-block@7.29.7" has unmet peer dependency "@babel/core@^7.12.0".
+warning "react-native-worklets > @babel/plugin-transform-classes@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-destructuring@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-export-namespace-from@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-flow-strip-types@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-for-of@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-logical-assignment-operators@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-modules-commonjs@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-named-capturing-groups-regex@7.29.7" has unmet peer dependency "@babel/core@^7.0.0".
+warning "react-native-worklets > @babel/plugin-transform-nullish-coalescing-operator@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-object-rest-spread@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-optional-catch-binding@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "react-native-worklets > @babel/plugin-transform-optional-chaining@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-parameters@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-private-methods@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-private-property-in-object@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-react-display-name@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-react-jsx@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-react-jsx-development@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-react-pure-annotations@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-runtime@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-typescript@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "react-native-worklets > @babel/plugin-transform-unicode-regex@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "react-native-worklets > @babel/preset-typescript@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-proposal-decorators > @babel/helper-create-class-features-plugin@7.29.7" has unmet peer dependency "@babel/core@^7.0.0".
+warning "expo > babel-preset-expo > @babel/plugin-proposal-decorators > @babel/plugin-syntax-decorators@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-async-generator-functions > @babel/helper-remap-async-to-generator@7.29.7" has unmet peer dependency "@babel/core@^7.0.0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-classes > @babel/helper-replace-supers@7.29.7" has unmet peer dependency "@babel/core@^7.0.0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-flow-strip-types > @babel/plugin-syntax-flow@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-named-capturing-groups-regex > @babel/helper-create-regexp-features-plugin@7.29.7" has unmet peer dependency "@babel/core@^7.0.0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-react-jsx > @babel/plugin-syntax-jsx@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-runtime > babel-plugin-polyfill-corejs2@0.4.17" has unmet peer dependency "@babel/core@^7.4.0 || ^8.0.0-0 <8.0.0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-runtime > babel-plugin-polyfill-corejs3@0.13.0" has unmet peer dependency "@babel/core@^7.4.0 || ^8.0.0-0 <8.0.0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-runtime > babel-plugin-polyfill-regenerator@0.6.8" has unmet peer dependency "@babel/core@^7.4.0 || ^8.0.0-0 <8.0.0".
+warning "expo > babel-preset-expo > @babel/plugin-transform-typescript > @babel/plugin-syntax-typescript@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "react-native > @react-native/codegen@0.88.0" has unmet peer dependency "@babel/core@*".
+warning "expo > babel-preset-expo > @babel/plugin-transform-runtime > babel-plugin-polyfill-corejs2 > @babel/helper-define-polyfill-provider@0.6.8" has unmet peer dependency "@babel/core@^7.4.0 || ^8.0.0-0 <8.0.0".
+warning "expo-camera > barcode-detector > zxing-wasm@3.1.7" has unmet peer dependency "@types/emscripten@>=1.39.6".
+warning " > expo-router@58.0.25" has unmet peer dependency "@expo/log-box@^58.0.13".
+warning " > livekit-client@2.25.0" has unmet peer dependency "@types/dom-mediacapture-record@^1".
+warning " > react-native-dotenv@3.4.11" has unmet peer dependency "@babel/runtime@^7.20.6".
+warning " > react-native-worklets@0.13.0" has unmet peer dependency "@babel/core@*".
+warning " > react-native-worklets@0.13.0" has unmet peer dependency "@react-native/metro-config@*".
+warning "react-native-worklets > @babel/plugin-transform-arrow-functions@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "react-native-worklets > @babel/plugin-transform-shorthand-properties@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning "react-native-worklets > @babel/plugin-transform-template-literals@7.29.7" has unmet peer dependency "@babel/core@^7.0.0-0".
+warning " > expo-audio@58.0.12" has unmet peer dependency "expo-asset@*".
+warning Workspaces can only be enabled in private projects.
+warning Workspaces can only be enabled in private projects.
+warning Workspaces can only be enabled in private projects.
+[4/4] Building fresh packages...
+success Saved lockfile.
+warning Workspaces can only be enabled in private projects.
+warning Workspaces can only be enabled in private projects.
+warning Workspaces can only be enabled in private projects.
+success Saved 2 new dependencies.
+info Direct dependencies
+├─ expo-audio@58.0.12
+└─ expo-file-system@58.0.15
+info All dependencies
+├─ expo-audio@58.0.12
+└─ expo-file-system@58.0.15
+› Added config plugin: expo-audio
+Done in 3.84s.
+PASS Expo SDK-compatible native audio packages
+==> TypeScript full check
+yarn run v1.22.22
+$ /app/frontend/node_modules/.bin/tsc --noEmit
+app/(tabs)/account.tsx(102,104): error TS2322: Type '{ children: string; testID: string; style: { letterSpacing: number; color: string; }; selectable: true; }' is not assignable to type 'IntrinsicAttributes & { children: ReactNode; style?: StyleProp<TextStyle> | undefined; testID?: string | undefined; numberOfLines?: number | undefined; }'.
+  Property 'selectable' does not exist on type 'IntrinsicAttributes & { children: ReactNode; style?: StyleProp<TextStyle> | undefined; testID?: string | undefined; numberOfLines?: number | undefined; }'.
+app/(tabs)/meetings.tsx(131,71): error TS2769: No overload matches this call.
+  Overload 1 of 2, '(props: RefreshControlProps): RefreshControl', gave the following error.
+    Type '() => Promise<QueryObserverResult<RoomRow[], Error>>' is not assignable to type '() => void | Promise<void>'.
+      Type 'Promise<QueryObserverResult<RoomRow[], Error>>' is not assignable to type 'void | Promise<void>'.
+        Type 'Promise<QueryObserverResult<RoomRow[], Error>>' is not assignable to type 'Promise<void>'.
+          Type 'QueryObserverResult<RoomRow[], Error>' is not assignable to type 'void'.
+            Type 'QueryObserverRefetchErrorResult<RoomRow[], Error>' is not assignable to type 'void'.
+  Overload 2 of 2, '(props: RefreshControlProps, context: any): RefreshControl', gave the following error.
+    Type '() => Promise<QueryObserverResult<RoomRow[], Error>>' is not assignable to type '() => void | Promise<void>'.
+      Type 'Promise<QueryObserverResult<RoomRow[], Error>>' is not assignable to type 'void | Promise<void>'.
+        Type 'Promise<QueryObserverResult<RoomRow[], Error>>' is not assignable to type 'Promise<void>'.
+          Type 'QueryObserverResult<RoomRow[], Error>' is not assignable to type 'void'.
+            Type 'QueryObserverRefetchErrorResult<RoomRow[], Error>' is not assignable to type 'void'.
+app/auth/login.tsx(52,119): error TS2339: Property 'focus' does not exist on type 'TextInputType'.
+app/auth/login.tsx(55,65): error TS2339: Property 'focus' does not exist on type 'TextInputType'.
+app/call/[id].tsx(391,31): error TS2551: Property 'absoluteFillObject' does not exist on type 'typeof import("/app/frontend/node_modules/react-native/types_generated/Libraries/StyleSheet/StyleSheetExports")'. Did you mean 'absoluteFill'?
+src/components/AttentionPrivacy.tsx(29,24): error TS2551: Property 'absoluteFillObject' does not exist on type 'typeof import("/app/frontend/node_modules/react-native/types_generated/Libraries/StyleSheet/StyleSheetExports")'. Did you mean 'absoluteFill'?
+src/components/CrownAuthShell.tsx(52,29): error TS2322: Type 'Ref<TextInputType> | undefined' is not assignable to type 'Ref<_TextInputInstance> | undefined'.
+  Type '(instance: TextInputType | null) => void | (() => VoidOrUndefinedOnly)' is not assignable to type 'Ref<_TextInputInstance> | undefined'.
+    Type '(instance: TextInputType | null) => void | (() => VoidOrUndefinedOnly)' is not assignable to type '(instance: _TextInputInstance | null) => void | (() => VoidOrUndefinedOnly)'.
+      Types of parameters 'instance' and 'instance' are incompatible.
+        Type '_TextInputInstance | null' is not assignable to type 'TextInputType | null'.
+          Type '_TextInputInstance' is not assignable to type 'TextInputType'.
+            Type '_TextInputInstance' is not assignable to type 'InternalTextInput'.
+              Type '_TextInputInstance' provides no match for the signature '(props: Omit<TextInputProps, "ref"> & { ref?: Ref<_TextInputInstance> | undefined; }): ReactNode'.
+src/components/PublicStudio.tsx(88,58): error TS2322: Type '{ children: string; style: { color: string; }; accessibilityLiveRegion: string; }' is not assignable to type 'IntrinsicAttributes & { children: ReactNode; style?: StyleProp<TextStyle> | undefined; testID?: string | undefined; numberOfLines?: number | undefined; }'.
+  Property 'accessibilityLiveRegion' does not exist on type 'IntrinsicAttributes & { children: ReactNode; style?: StyleProp<TextStyle> | undefined; testID?: string | undefined; numberOfLines?: number | undefined; }'.
+src/feedback/prefs.ts(9,40): error TS2344: Type 'FeedbackPrefs' does not satisfy the constraint 'StorageItemValue'.
+src/feedback/prefs.ts(17,35): error TS2345: Argument of type 'FeedbackPrefs' is not assignable to parameter of type 'StorageItemValue'.
+src/theme.ts(85,49): error TS2694: Namespace '"/app/frontend/node_modules/react-native/types_generated/Libraries/StyleSheet/StyleSheetExports"' has no exported member 'NamedStyles'.
+src/theme.ts(85,77): error TS2694: Namespace '"/app/frontend/node_modules/react-native/types_generated/Libraries/StyleSheet/StyleSheetExports"' has no exported member 'NamedStyles'.
+src/theme.ts(86,52): error TS2694: Namespace '"/app/frontend/node_modules/react-native/types_generated/Libraries/StyleSheet/StyleSheetExports"' has no exported member 'NamedStyles'.
+src/video/VideoTile.web.tsx(22,16): error TS2322: Type 'RefObject<((props: Omit<ViewProps, "ref"> & { ref?: Ref<ReactNativeElement> | undefined; }) => ReactNode) | null>' is not assignable to type 'Ref<ReactNativeElement> | undefined'.
+  Type 'RefObject<((props: Omit<ViewProps, "ref"> & { ref?: Ref<ReactNativeElement> | undefined; }) => ReactNode) | null>' is not assignable to type 'RefObject<ReactNativeElement | null>'.
+    Type '((props: Omit<ViewProps, "ref"> & { ref?: Ref<ReactNativeElement> | undefined; }) => ReactNode) | null' is not assignable to type 'ReactNativeElement | null'.
+      Type '(props: Omit<ViewProps, "ref"> & { ref?: Ref<ReactNativeElement> | undefined; }) => ReactNode' is not assignable to type 'ReactNativeElement'.
+src/video/useCall.ts(143,31): error TS2345: Argument of type '(reason: number) => void' is not assignable to parameter of type '(reason?: DisconnectReason | undefined) => void'.
+  Types of parameters 'reason' and 'reason' are incompatible.
+    Type 'import("/app/frontend/node_modules/@livekit/protocol/dist/index").DisconnectReason | undefined' is not assignable to type 'number'.
+      Type 'undefined' is not assignable to type 'number'.
+error Command failed with exit code 2.
+info Visit https://yarnpkg.com/en/docs/cli/run for documentation about this command.
+FAIL TypeScript full check
+==> Frontend interaction-feedback
+PASS: 60 TS/TSX files parsed; opacity, feedback and persistence regression checks passed.
+These are isolated source tests, not a full TypeScript type-check or device build.
+PASS Frontend interaction-feedback
+==> Frontend attention-monitor
+PASS: cursor/blur/visibility deduplication, return, consent suspension, touch exclusion and cleanup.
+PASS Frontend attention-monitor
+==> Frontend camera-audience
+PASS: per-viewer camera permissions, audio-only exception, default deny and restore.
+PASS Frontend camera-audience
+==> Frontend room-experience
+PASS: distinct host experiences, local preview defaults/cleanup, disabled media launch, real counts, management access and safe startup preferences.
+PASS Frontend room-experience
+==> Frontend crown-login
+PASS: real login wiring, 2FA expansion/code handling, verification and invitation routes, safe return paths, network errors, duplicate prevention and decorative shell.
+PASS Frontend crown-login
+LIVE API NOT CHECKED: supply third argument (local backend URL) after restarting services.
+==> Python dependency resolver consistency
+No broken requirements found.
+PASS Python dependency resolver consistency
+
+RESULT: FAIL
+REPORT: /app/.fxcall-backups/validation-20261128-114910.txt
+LIVE CAMERA, LIVEKIT, MONGODB WRITES, AUTHENTICATION AND PERMISSIONS REQUIRE AN EMERGENT RUNTIME / DEVICE TEST.
+NO PUSH. NO DEPLOY.

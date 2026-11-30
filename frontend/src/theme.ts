@@ -1,6 +1,6 @@
 // FX CALL design tokens — dark only (Matte Luxe). Keys match design_guidelines.json "color".
 import { useMemo } from "react";
-import { Appearance, type ViewStyle, type TextStyle, type ImageStyle } from "react-native";
+import { Appearance, StyleSheet, type ViewStyle, type TextStyle, type ImageStyle } from "react-native";
 
 export type ColorScheme = "light" | "dark";
 
@@ -33,6 +33,24 @@ const dark = {
   border: "#262A30",
   borderStrong: "#4A545F",
   divider: "#1A1D21",
+  authBackdrop: "#02070B",
+  authInput: "#04131C",
+  authMetal: "#31586A",
+  authHighlight: "#74BED9",
+  authText: "#E7E6E0",
+  authSoftText: "#B8CDD4",
+  authMuted: "#8EA6B2",
+  authLink: "#76CAE5",
+  authButtonTop: "#122A36",
+  authButtonBottom: "#02080D",
+  studioBg: "#070F16",
+  studioSurface: "#101D27",
+  studioGlow: "#122F3E",
+  studioStroke: "#2B4656",
+  studioAccent: "#30CBB2",
+  studioMuted: "#91A7B5",
+  privacyAttention: "#E2D94B",
+  privacyWaiting: "#AC77F5",
   // video stage (always black regardless of theme)
   stage: "#000000",
   scrim: "rgba(13,13,14,0.72)",
@@ -50,8 +68,10 @@ export const fonts = {
 };
 
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, xxxl: 48 };
-// All corners must be <= 7px, including badges, icon buttons and overlays.
-export const radius = { sm: 4, md: 6, lg: 6, pill: 6 } as const;
+export const radius = { sm: 6, md: 12, lg: 20, pill: 999 };
+
+// Interaction opacity states — inactive controls visually recede so active ones pop.
+export const interaction = { enabled: 1, inactive: 0.6, disabled: 0.4 };
 
 export function setColorScheme(scheme: ColorScheme | null) {
   Appearance.setColorScheme?.(scheme ?? "unspecified");
@@ -62,13 +82,11 @@ export function useTheme(): { scheme: ColorScheme; colors: ThemeColors } {
   return { scheme: "dark", colors: dark };
 }
 
-type NamedStyles<T> = { [P in keyof T]: ViewStyle | TextStyle | ImageStyle };
-
-export function makeStyles<T extends NamedStyles<T>>(
+export function makeStyles<T extends Record<string, ViewStyle | TextStyle | ImageStyle>>(
   factory: (colors: ThemeColors) => T,
 ): () => T {
   return function useStyles(): T {
     const { colors: c } = useTheme();
-    return useMemo(() => factory(c), [c]);
+    return useMemo(() => StyleSheet.create(factory(c)), [c]);
   };
 }

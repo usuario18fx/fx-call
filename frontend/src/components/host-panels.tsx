@@ -1,16 +1,17 @@
 import * as Clipboard from "expo-clipboard";
 import React, { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { api } from "@/src/api";
-import { Badge, Body, Button, Card, Field, Heading, Icon, Label, s, useToast } from "@/src/components/ui";
+import { feedback, type FeedbackName } from "@/src/feedback";
+import { Badge, Body, Button, Card, Field, Heading, Icon, Label, Switch, s, useToast } from "@/src/components/ui";
 import { ACTION_LABEL, EVENT_LABEL, platformIcon, platformLabel, SOURCE_LABEL, timeAgo } from "@/src/privacy/labels";
-import { colors, fonts, radius, spacing } from "@/src/theme";
-import { nova } from "@/src/nova/designTokens";
+import { colors, fonts, interaction, radius, spacing } from "@/src/theme";
 
 export type Participant = {
   id: string; display_name: string; role: string; status: string; platform: string; os: string; model?: string;
   verified_identity: string; camera_on: boolean; mic_on: boolean; in_call: boolean; video_restricted: boolean; warnings: number;
+  waiting_reason?: string | null; camera_pause_deadline?: string | null;
   capture?: { screenshot: boolean; recording: boolean; source: string }; email?: string;
 };
 export type SecEvent = {
@@ -21,53 +22,20 @@ export type Invite = { id: string; name: string; token_hint: string; require_app
 export type Settings = Record<"notify_host" | "warn_participant" | "restrict_video_on_capture" | "auto_remove_on_capture" | "block_rejoin_after_removal" | "watermark" | "capture_protection", boolean>;
 
 /** Horizontal chip row — chrome, never wraps. */
-export function ChipRow<T extends string>({ options, value, onChange, testPrefix }: { options: { key: T; label: string }[]; value: T; onChange: (v: T) => void; testPrefix: string }) {
+export function ChipRow<T extends string>({ options, value, onChange, testPrefix, tone = "default" }: { tone?: "default" | "studio"; options: { key: T; label: string }[]; value: T; onChange: (v: T) => void; testPrefix: string }) {
+  const accent = tone === "studio" ? colors.studioAccent : colors.brandPrimary;
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ height: 56, flexGrow: 0 }} contentContainerStyle={{ gap: spacing.sm, alignItems: "center", paddingHorizontal: 2 }}>
       {options.map((o) => {
         const on = o.key === value;
         return (
           <Pressable key={o.key} testID={`${testPrefix}-${o.key}`} onPress={() => onChange(o.key)}
-            style={[styles.chip, { backgroundColor: on ? colors.brandPrimary : colors.surfaceTertiary, borderColor: on ? colors.brandPrimary : colors.border }]}>
-            <Text style={[styles.chipText, { color: on ? colors.onBrandPrimary : colors.onSurface }]}>{o.label}</Text>
+            style={[styles.chip, { backgroundColor: on ? accent : tone === "studio" ? colors.studioSurface : colors.surfaceTertiary, borderColor: on ? accent : colors.border, opacity: on ? interaction.enabled : interaction.inactive }]}>
+            <Text style={[styles.chipText, { color: on ? tone === "studio" ? colors.studioBg : colors.onBrandPrimary : colors.onSurface }]}>{o.label}</Text>
           </Pressable>
         );
       })}
     </ScrollView>
-  );
-}
-
-/** Invitation options wrap into a two-column grid instead of overflowing or creating another scroll area. */
-function InviteChoices<T extends string>({ options, value, onChange, testPrefix }: {
-  options: readonly { key: T; label: string }[];
-  value: T;
-  onChange: (v: T) => void;
-  testPrefix: string;
-}) {
-  // A discrete, accessible scale: each marked stop maps to an actual server value.
-  return (
-    <View style={styles.inviteScale}>
-      <View pointerEvents="none" style={styles.scaleTrack} />
-      {options.map((o) => {
-        const selected = o.key === value;
-        return (
-          <Pressable
-            key={o.key}
-            testID={`${testPrefix}-${o.key}`}
-            accessibilityRole="button"
-            accessibilityLabel={o.label}
-            accessibilityState={{ selected }}
-            onPress={() => onChange(o.key)}
-            style={styles.scaleStop}
-          >
-            <Body style={[styles.scaleLabel, selected && styles.scaleLabelSelected]} numberOfLines={1}>{o.label}</Body>
-            <View style={[styles.scaleDot, selected && styles.scaleDotSelected]}>
-              {selected ? <View style={styles.scaleDotCenter} /> : null}
-            </View>
-          </Pressable>
-        );
-      })}
-    </View>
   );
 }
 
@@ -81,6 +49,12 @@ function CaptureBadge({ p }: { p: Participant }) {
 export function ParticipantRow({ p, roomId, onDone, waiting }: { p: Participant; roomId: string; onDone: () => void; waiting?: boolean }) {
   const toast = useToast();
   const act = async (action: string) => {
+    const sound: FeedbackName =
+      action === "approve" ? "success"
+        : action === "mute" ? "tap"
+        : action === "block" || action === "remove" ? "warning"
+        : "security";
+    feedback(sound);
     try {
       await api(`/rooms/${roomId}/participants/${p.id}/${action}`, { body: {} });
       onDone();
@@ -108,6 +82,7 @@ export function ParticipantRow({ p, roomId, onDone, waiting }: { p: Participant;
         <Badge label={p.verified_identity === "account" ? "Verified account" : "Email verified"} tone="brand" icon="badge-check" />
         <CaptureBadge p={p} />
         {!waiting && p.in_call ? <Badge label="In call" tone="success" /> : null}
+        {p.waiting_reason === "camera_pause_expired" ? <Badge label="Pausa de cámara agotada" tone="warning" /> : p.waiting_reason === "camera_required" ? <Badge label="Necesita cámara" tone="warning" /> : p.waiting_reason === "attention_policy" ? <Badge label="Avisos de salida · no es captura" tone="neutral" /> : null}
         {p.warnings ? <Badge label={`${p.warnings} warning${p.warnings > 1 ? "s" : ""}`} tone="warning" /> : null}
         {p.video_restricted ? <Badge label="Video restricted" tone="error" /> : null}
         {["removed", "blocked", "rejected"].includes(p.status) ? <Badge label={p.status} tone="error" /> : null}
@@ -149,15 +124,15 @@ export function EventRow({ e }: { e: SecEvent }) {
   );
 }
 
-const USES = [{ key: "1", label: "1" }, { key: "10", label: "10" }, { key: "100", label: "100" }, { key: "0", label: "∞" }] as const;
-const EXPIRY = [{ key: "1h", label: "1 hour" }, { key: "1d", label: "1 day" }, { key: "1w", label: "1 week" }, { key: "never", label: "∞" }] as const;
+const USES = [{ key: "1", label: "One-time" }, { key: "5", label: "5 uses" }, { key: "25", label: "25 uses" }, { key: "0", label: "Unlimited" }] as const;
+const EXPIRY = [{ key: "15m", label: "15 min" }, { key: "1h", label: "1 hour" }, { key: "1d", label: "1 day" }, { key: "1w", label: "1 week" }, { key: "custom", label: "Custom" }, { key: "never", label: "Never" }] as const;
 
-export function InvitePanel({ roomId, invites, onDone }: { roomId: string; invites: Invite[]; onDone: () => void }) {
+export function InvitePanel({ roomId, invites, onDone, roomKind = "private", initialExpiry = "1h", initialApproval = true }: { roomId: string; invites: Invite[]; onDone: () => void; roomKind?: "private" | "public"; initialExpiry?: string; initialApproval?: boolean }) {
   const toast = useToast();
   const [name, setName] = useState("");
-  const [approval, setApproval] = useState(true);
+  const [approval, setApproval] = useState(initialApproval);
   const [uses, setUses] = useState<string>("1");
-  const [expiry, setExpiry] = useState<string>("1d");
+  const [expiry, setExpiry] = useState<string>(initialExpiry);
   const [hours, setHours] = useState("48");
   const [created, setCreated] = useState<{ url: string; name: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -172,6 +147,7 @@ export function InvitePanel({ roomId, invites, onDone }: { roomId: string; invit
       setCreated(r);
       setName("");
       onDone();
+      feedback("success");
     } catch (e: any) {
       toast(e.message, "error");
     } finally {
@@ -181,36 +157,22 @@ export function InvitePanel({ roomId, invites, onDone }: { roomId: string; invit
 
   const revoke = async (id: string) => {
     await api(`/rooms/${roomId}/invites/${id}/revoke`, { body: {} }).catch((e) => toast(e.message, "error"));
+    feedback("warning");
     onDone();
   };
 
   return (
     <View style={{ gap: spacing.lg }}>
       <Card style={{ gap: spacing.md }} testID="invite-create-card">
-        <View style={styles.rowBetween}>
-          <Heading size={18}>New invitation</Heading>
-          <Icon name="link-2" size={20} color={nova.color.mint} />
-        </View>
-        <Field testID="invite-name-input" label="Invitation name (optional)" value={name} onChangeText={setName} placeholder="Guest invitation" maxLength={60} />
-        <Label>LIMIT BY TIME</Label>
-        <InviteChoices options={EXPIRY} value={expiry} onChange={setExpiry} testPrefix="invite-expiry" />
-        <View style={styles.inviteSummary}>
-          <Body>Expiration</Body>
-          <Body style={styles.inviteSummaryValue}>{expiry === "1h" ? "1 hour" : expiry === "1d" ? "1 day" : expiry === "1w" ? "1 week" : expiry === "never" ? "Never" : `${hours || "1"} hours`}</Body>
-        </View>
-        <Pressable testID="invite-custom-expiry" accessibilityRole="button" accessibilityLabel="Set custom invitation expiration" onPress={() => setExpiry(expiry === "custom" ? "1d" : "custom")} style={styles.customExpiry}>
-          <Icon name="calendar-clock" size={17} color={nova.color.mint} />
-          <Label>{expiry === "custom" ? "Use preset expiration" : "Custom expiration"}</Label>
-        </Pressable>
+        <Heading size={18}>{roomKind === "public" ? "Invitación a sala pública" : "Nueva invitación privada"}</Heading>
+        <Field testID="invite-name-input" label="Invitation name" value={name} onChangeText={setName} placeholder="Legal team" maxLength={60} />
+        <Label>Uses</Label>
+        <ChipRow options={USES as any} value={uses} onChange={setUses} testPrefix="invite-uses" />
+        <Label>Expires</Label>
+        <ChipRow options={EXPIRY as any} value={expiry} onChange={setExpiry} testPrefix="invite-expiry" />
         {expiry === "custom" ? (
           <Field testID="invite-custom-hours-input" label="Expire after (hours)" value={hours} onChangeText={(t) => setHours(t.replace(/\D/g, "").slice(0, 4))} keyboardType="number-pad" />
         ) : null}
-        <Label>LIMIT BY NUMBER OF USERS</Label>
-        <InviteChoices options={USES} value={uses} onChange={setUses} testPrefix="invite-uses" />
-        <View style={styles.inviteSummary}>
-          <Body>Number of users</Body>
-          <Body style={styles.inviteSummaryValue}>{uses === "0" ? "Unlimited" : uses}</Body>
-        </View>
         <View style={styles.rowBetween}>
           <Body>Require host approval</Body>
           <Switch testID="invite-approval-switch" value={approval} onValueChange={setApproval} trackColor={{ true: colors.brandPrimary, false: colors.surfaceTertiary }} thumbColor={colors.onSurfaceSecondary} />
@@ -219,7 +181,7 @@ export function InvitePanel({ roomId, invites, onDone }: { roomId: string; invit
         {created ? (
           <View style={styles.created} testID="invite-created">
             <Label color={colors.onBrandTertiary}>Copy now — for security this link is shown only once</Label>
-            <Text selectable style={[s.body, { color: colors.onSurfaceSecondary, flexShrink: 1 }]} testID="invite-url-text">{created.url}</Text>
+            <Text selectable style={[s.body, { color: colors.onSurfaceSecondary }]} testID="invite-url-text">{created.url}</Text>
             <Button testID="invite-copy-button" compact label="Copy link" icon="copy" variant="secondary" onPress={async () => {
               await Clipboard.setStringAsync(created.url);
               toast("Invitation link copied", "success");
@@ -252,17 +214,17 @@ const SETTING_ROWS: { key: keyof Settings; title: string; desc: string }[] = [
   { key: "auto_remove_on_capture", title: "Automatic removal", desc: "Remove a participant after a verified, device-reported screenshot or recording. Never applied when detection is unavailable." },
   { key: "block_rejoin_after_removal", title: "Rejoining restrictions", desc: "Removed participants cannot rejoin this meeting." },
   { key: "watermark", title: "Dynamic watermarks", desc: "Overlay each participant's name, ID and time on their video view." },
-  { key: "capture_protection", title: "Capture protection", desc: "Android FLAG_SECURE and iOS secure view block in-app screenshots and recordings where supported." },
 ];
 
-export function SettingsPanel({ roomId, settings, onDone }: { roomId: string; settings: Settings; onDone: () => void }) {
+export function SettingsPanel({ roomId, settings, onDone, roomKind = "private" }: { roomId: string; settings: Settings; onDone: () => void; roomKind?: "private" | "public" }) {
   const toast = useToast();
   const [local, setLocal] = useState(settings);
   const toggle = async (key: keyof Settings, v: boolean) => {
-    const next = { ...local, [key]: v };
+    const next = { ...local, [key]: v, capture_protection: true };
     setLocal(next);
     try {
       await api(`/rooms/${roomId}/settings`, { method: "PATCH", body: next });
+      feedback("tap");
       onDone();
     } catch (e: any) {
       setLocal(local);
@@ -272,7 +234,15 @@ export function SettingsPanel({ roomId, settings, onDone }: { roomId: string; se
   return (
     <Card style={{ gap: spacing.md }} testID="settings-panel">
       <Heading size={18}>Privacy protection</Heading>
-      <Label>Enforced by the FX CALL server</Label>
+      <Body>{roomKind === "private" ? "Sala privada · máximo 25 personas incluido el anfitrión. Cámara obligatoria para invitados; pausa de hasta 3 minutos por vez. El anfitrión queda exento." : "Reunión pública por enlace · máximo 25 personas. Cada participante controla a quién muestra su cámara. No se emite fuera de la sala."}</Body>
+      <Label>Room rules are enforced by the FX CALL server. Capture blocking depends on the device OS.</Label>
+      <View style={styles.settingRow} testID="capture-policy-fixed">
+        <View style={{ flex: 1, gap: 2 }}>
+          <Body>Screen sharing is disabled</Body>
+          <Label style={{ textTransform: "none", letterSpacing: 0 }}>Screenshot and recording protection is always requested on native devices. Browsers cannot reliably block or detect system captures. External cameras cannot be prevented.</Label>
+        </View>
+        <Badge label="Required" icon="lock" tone="brand" />
+      </View>
       {SETTING_ROWS.map((r) => (
         <View key={r.key} style={styles.settingRow}>
           <View style={{ flex: 1, gap: 2 }}>
@@ -287,19 +257,8 @@ export function SettingsPanel({ roomId, settings, onDone }: { roomId: string; se
 }
 
 const styles = StyleSheet.create({
-  chip: { height: 36, paddingHorizontal: spacing.lg, borderRadius: 6, alignItems: "center", justifyContent: "center", borderWidth: 1, flexShrink: 0 },
+  chip: { height: 36, paddingHorizontal: spacing.lg, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", borderWidth: 1, flexShrink: 0 },
   chipText: { fontFamily: fonts.text, fontSize: 13, letterSpacing: 0.6 },
-  inviteScale: { width: "100%", flexDirection: "row", alignItems: "stretch", position: "relative", paddingBottom: spacing.xs },
-  scaleTrack: { position: "absolute", left: "12.5%", right: "12.5%", bottom: 15, height: 3, borderRadius: 2, backgroundColor: nova.color.mintSoft },
-  scaleStop: { flex: 1, minWidth: 0, minHeight: 64, alignItems: "center", justifyContent: "space-between", paddingVertical: spacing.sm, gap: spacing.sm },
-  scaleLabel: { color: nova.color.muted, fontSize: 12 },
-  scaleLabelSelected: { color: nova.color.mint, fontWeight: "700" },
-  scaleDot: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: nova.color.lineStrong, backgroundColor: nova.color.surface, alignItems: "center", justifyContent: "center" },
-  scaleDotSelected: { borderColor: nova.color.mint, backgroundColor: nova.color.mint },
-  scaleDotCenter: { width: 8, height: 8, borderRadius: 4, backgroundColor: nova.color.mintInk },
-  inviteSummary: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md, padding: spacing.md, backgroundColor: nova.color.stage, borderRadius: 6 },
-  inviteSummaryValue: { color: nova.color.mint },
-  customExpiry: { flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 44 },
   rowTop: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   rowBetween: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md },
   badges: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },
@@ -307,6 +266,6 @@ const styles = StyleSheet.create({
   event: { flexDirection: "row", gap: spacing.md, paddingVertical: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.divider },
   dot: { width: 10, height: 10, borderRadius: 5, marginTop: 6 },
   eventTitle: { fontFamily: fonts.display, fontSize: 18, letterSpacing: 1.5 },
-  created: { gap: spacing.sm, padding: spacing.md, borderRadius: 6, backgroundColor: colors.brandTertiary, minWidth: 0 },
+  created: { gap: spacing.sm, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.brandTertiary },
   settingRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.divider },
 });

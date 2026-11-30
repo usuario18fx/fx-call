@@ -1,5 +1,4 @@
 import { useQuery } from "@tanstack/react-query";
-import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -7,6 +6,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { participantApi, publicApi, saveParticipantKey } from "@/src/api";
 import { useAuth } from "@/src/auth";
 import { CameraPreview } from "@/src/components/CameraPreview";
+import { ExperienceBrand, WaitingRoomPreview } from "@/src/components/RoomExperience";
 import { Screen } from "@/src/components/Screen";
 import { Badge, Body, Button, Card, ErrorText, Field, Heading, Icon, Label, Loading, Logo } from "@/src/components/ui";
 import { deviceInfo } from "@/src/device";
@@ -14,8 +14,7 @@ import { getCaptureCapabilities } from "@/src/privacy/shield";
 import { useRoomSocket } from "@/src/realtime";
 import { colors, radius, spacing } from "@/src/theme";
 
-type InviteInfo = { room_title: string; host_name: string; invite_name: string; require_approval: boolean; state: string; expires_at: string | null; privacy_rules: string[]; watermark: boolean };
-const WAITING_IMG = "https://images.unsplash.com/photo-1771707691434-12ea601b5c2b?crop=entropy&cs=srgb&fm=jpg&q=85&w=1200";
+type InviteInfo = { room_kind?: "private" | "public"; room_title: string; host_name: string; invite_name: string; require_approval: boolean; state: string; expires_at: string | null; privacy_rules: string[]; watermark: boolean };
 const STATE_MSG: Record<string, string> = {
   expired: "This invitation has expired. Contact the host for a new one.",
   revoked: "This invitation was revoked by the host.",
@@ -127,23 +126,19 @@ export default function GuestEntry() {
 
   if (step === "waiting" || step === "denied") {
     return (
-      <View style={styles.waitRoot} testID="waiting-room">
-        <Image source={{ uri: WAITING_IMG }} style={StyleSheet.absoluteFill} contentFit="cover" />
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.scrim }]} />
-        <Card style={styles.waitCard}>
-          <Logo size={72} />
-          <Heading size={22}>{step === "waiting" ? "Waiting room" : "Request closed"}</Heading>
-          {step === "waiting" ? (
-            <>
-              <Badge testID="waiting-status" label="ʀᴇǫᴜᴇꜱᴛ ᴘᴇɴᴅɪɴɢ" tone="brand" icon="hourglass" />
-              <Body style={{ textAlign: "center" }}>Waiting for {inv.host_name} to let you in. You'll join automatically once approved.</Body>
-            </>
-          ) : (
-            <Body testID="denied-reason" style={{ textAlign: "center" }}>{denied}</Body>
-          )}
-          <Button testID="waiting-leave-button" label="Leave" variant="ghost" onPress={() => router.replace("/")} />
-        </Card>
-      </View>
+      <Screen maxWidth={720} testID="waiting-room">
+        <ExperienceBrand kind={inv.room_kind ?? "private"} />
+        {step === "waiting" ? <WaitingRoomPreview title={inv.room_title} hostName={inv.host_name} kind={inv.room_kind ?? "private"}>
+          <Body style={{ color: colors.studioMuted, textAlign: "center", fontSize: 12 }}>Entrarás automáticamente cuando el anfitrión te admita. Esta pantalla no publica tu cámara ni tu micrófono.</Body>
+          {inv.room_kind !== "public" ? <Badge label="Al entrar, los invitados necesitan cámara" icon="video" tone="neutral" /> : null}
+          <Button testID="waiting-leave-button" label="Salir de la sala de espera" variant="ghost" onPress={() => router.replace("/")} />
+        </WaitingRoomPreview> : <Card style={{ gap: spacing.md, alignItems: "center" }}>
+          <Icon name="door-closed" size={28} color={colors.studioMuted} />
+          <Heading size={22}>Solicitud cerrada</Heading>
+          <Body testID="denied-reason" style={{ textAlign: "center" }}>{denied}</Body>
+          <Button testID="waiting-leave-button" label="Salir" variant="ghost" onPress={() => router.replace("/")} />
+        </Card>}
+      </Screen>
     );
   }
 
@@ -153,7 +148,7 @@ export default function GuestEntry() {
     <Screen maxWidth={560} testID="guest-entry">
       <View style={styles.brand}>
         <Logo size={104} />
-        <Label>Private meeting invitation</Label>
+        <Label>{inv.room_kind === "public" ? "Invitación a sala pública" : "Invitación a reunión privada"}</Label>
       </View>
       <Card style={{ gap: spacing.sm }} testID="invite-details">
         <Heading size={22}>{inv.room_title}</Heading>

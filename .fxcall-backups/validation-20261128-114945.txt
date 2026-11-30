@@ -1,0 +1,157 @@
+FX CALL 4b4010c - validation started Sat Nov 28 11:49:45 UTC 2026
+==> Essential protected files (existence only, never dump secrets)
+PRESENT frontend/app.json
+PRESENT frontend/tsconfig.json
+PRESENT frontend/scripts/cmd-guard.js
+PRESENT backend/.env
+Backend .env keys: COMPATIBLE
+Expo backend URL: PRESENT
+Backend core dependency versions: MISMATCH / MISSING
+   PyJWT expected 2.15.1 found MISSING
+   fastapi expected 0.110.1 found MISSING
+   livekit-api expected 2.0.1 found MISSING
+   motor expected 3.7.1 found MISSING
+   pydantic expected 2.14.3 found MISSING
+   pymongo expected 4.18.2 found MISSING
+   python-dotenv expected 1.2.4 found MISSING
+   uvicorn expected 0.25.0 found MISSING
+==> Backend policy suite (27)
+EE..............
+======================================================================
+ERROR: test_attention_policy (unittest.loader._FailedTest.test_attention_policy)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_attention_policy
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.11/unittest/loader.py", line 419, in _find_test_path
+    module = self._get_module_from_name(name)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/unittest/loader.py", line 362, in _get_module_from_name
+    __import__(name)
+  File "/app/tests/test_attention_policy.py", line 10, in <module>
+    from pydantic import BaseModel, Field
+ModuleNotFoundError: No module named 'pydantic'
+
+
+======================================================================
+ERROR: test_capture_policy (unittest.loader._FailedTest.test_capture_policy)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_capture_policy
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.11/unittest/loader.py", line 419, in _find_test_path
+    module = self._get_module_from_name(name)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/unittest/loader.py", line 362, in _get_module_from_name
+    __import__(name)
+  File "/app/tests/test_capture_policy.py", line 9, in <module>
+    from pydantic import BaseModel, ValidationError
+ModuleNotFoundError: No module named 'pydantic'
+
+
+----------------------------------------------------------------------
+Ran 16 tests in 0.036s
+
+FAILED (errors=2)
+FAIL Backend policy suite (27)
+==> Backend room contract suite (5)
+E
+======================================================================
+ERROR: test_room_experience (unittest.loader._FailedTest.test_room_experience)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: test_room_experience
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.11/unittest/loader.py", line 419, in _find_test_path
+    module = self._get_module_from_name(name)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.11/unittest/loader.py", line 362, in _get_module_from_name
+    __import__(name)
+  File "/app/tests/test_room_experience.py", line 8, in <module>
+    from pydantic import BaseModel, Field, ValidationError
+ModuleNotFoundError: No module named 'pydantic'
+
+
+----------------------------------------------------------------------
+Ran 1 test in 0.000s
+
+FAILED (errors=1)
+FAIL Backend room contract suite (5)
+==> Backend Python compile
+PASS Backend Python compile
+DEPENDENCY INSTALL SKIPPED. Run with second argument install if approved.
+==> TypeScript full check
+yarn run v1.22.22
+$ /app/frontend/node_modules/.bin/tsc --noEmit
+app/(tabs)/account.tsx(102,104): error TS2322: Type '{ children: string; testID: string; style: { letterSpacing: number; color: string; }; selectable: true; }' is not assignable to type 'IntrinsicAttributes & { children: ReactNode; style?: StyleProp<TextStyle> | undefined; testID?: string | undefined; numberOfLines?: number | undefined; }'.
+  Property 'selectable' does not exist on type 'IntrinsicAttributes & { children: ReactNode; style?: StyleProp<TextStyle> | undefined; testID?: string | undefined; numberOfLines?: number | undefined; }'.
+app/(tabs)/meetings.tsx(131,71): error TS2769: No overload matches this call.
+  Overload 1 of 2, '(props: RefreshControlProps): RefreshControl', gave the following error.
+    Type '() => Promise<QueryObserverResult<RoomRow[], Error>>' is not assignable to type '() => void | Promise<void>'.
+      Type 'Promise<QueryObserverResult<RoomRow[], Error>>' is not assignable to type 'void | Promise<void>'.
+        Type 'Promise<QueryObserverResult<RoomRow[], Error>>' is not assignable to type 'Promise<void>'.
+          Type 'QueryObserverResult<RoomRow[], Error>' is not assignable to type 'void'.
+            Type 'QueryObserverRefetchErrorResult<RoomRow[], Error>' is not assignable to type 'void'.
+  Overload 2 of 2, '(props: RefreshControlProps, context: any): RefreshControl', gave the following error.
+    Type '() => Promise<QueryObserverResult<RoomRow[], Error>>' is not assignable to type '() => void | Promise<void>'.
+      Type 'Promise<QueryObserverResult<RoomRow[], Error>>' is not assignable to type 'void | Promise<void>'.
+        Type 'Promise<QueryObserverResult<RoomRow[], Error>>' is not assignable to type 'Promise<void>'.
+          Type 'QueryObserverResult<RoomRow[], Error>' is not assignable to type 'void'.
+            Type 'QueryObserverRefetchErrorResult<RoomRow[], Error>' is not assignable to type 'void'.
+app/auth/login.tsx(52,119): error TS2339: Property 'focus' does not exist on type 'TextInputType'.
+app/auth/login.tsx(55,65): error TS2339: Property 'focus' does not exist on type 'TextInputType'.
+app/call/[id].tsx(391,31): error TS2551: Property 'absoluteFillObject' does not exist on type 'typeof import("/app/frontend/node_modules/react-native/types_generated/Libraries/StyleSheet/StyleSheetExports")'. Did you mean 'absoluteFill'?
+src/components/AttentionPrivacy.tsx(29,24): error TS2551: Property 'absoluteFillObject' does not exist on type 'typeof import("/app/frontend/node_modules/react-native/types_generated/Libraries/StyleSheet/StyleSheetExports")'. Did you mean 'absoluteFill'?
+src/components/CrownAuthShell.tsx(52,29): error TS2322: Type 'Ref<TextInputType> | undefined' is not assignable to type 'Ref<_TextInputInstance> | undefined'.
+  Type '(instance: TextInputType | null) => void | (() => VoidOrUndefinedOnly)' is not assignable to type 'Ref<_TextInputInstance> | undefined'.
+    Type '(instance: TextInputType | null) => void | (() => VoidOrUndefinedOnly)' is not assignable to type '(instance: _TextInputInstance | null) => void | (() => VoidOrUndefinedOnly)'.
+      Types of parameters 'instance' and 'instance' are incompatible.
+        Type '_TextInputInstance | null' is not assignable to type 'TextInputType | null'.
+          Type '_TextInputInstance' is not assignable to type 'TextInputType'.
+            Type '_TextInputInstance' is not assignable to type 'InternalTextInput'.
+              Type '_TextInputInstance' provides no match for the signature '(props: Omit<TextInputProps, "ref"> & { ref?: Ref<_TextInputInstance> | undefined; }): ReactNode'.
+src/components/PublicStudio.tsx(88,58): error TS2322: Type '{ children: string; style: { color: string; }; accessibilityLiveRegion: string; }' is not assignable to type 'IntrinsicAttributes & { children: ReactNode; style?: StyleProp<TextStyle> | undefined; testID?: string | undefined; numberOfLines?: number | undefined; }'.
+  Property 'accessibilityLiveRegion' does not exist on type 'IntrinsicAttributes & { children: ReactNode; style?: StyleProp<TextStyle> | undefined; testID?: string | undefined; numberOfLines?: number | undefined; }'.
+src/feedback/prefs.ts(9,40): error TS2344: Type 'FeedbackPrefs' does not satisfy the constraint 'StorageItemValue'.
+src/feedback/prefs.ts(17,35): error TS2345: Argument of type 'FeedbackPrefs' is not assignable to parameter of type 'StorageItemValue'.
+src/theme.ts(85,49): error TS2694: Namespace '"/app/frontend/node_modules/react-native/types_generated/Libraries/StyleSheet/StyleSheetExports"' has no exported member 'NamedStyles'.
+src/theme.ts(85,77): error TS2694: Namespace '"/app/frontend/node_modules/react-native/types_generated/Libraries/StyleSheet/StyleSheetExports"' has no exported member 'NamedStyles'.
+src/theme.ts(86,52): error TS2694: Namespace '"/app/frontend/node_modules/react-native/types_generated/Libraries/StyleSheet/StyleSheetExports"' has no exported member 'NamedStyles'.
+src/video/VideoTile.web.tsx(22,16): error TS2322: Type 'RefObject<((props: Omit<ViewProps, "ref"> & { ref?: Ref<ReactNativeElement> | undefined; }) => ReactNode) | null>' is not assignable to type 'Ref<ReactNativeElement> | undefined'.
+  Type 'RefObject<((props: Omit<ViewProps, "ref"> & { ref?: Ref<ReactNativeElement> | undefined; }) => ReactNode) | null>' is not assignable to type 'RefObject<ReactNativeElement | null>'.
+    Type '((props: Omit<ViewProps, "ref"> & { ref?: Ref<ReactNativeElement> | undefined; }) => ReactNode) | null' is not assignable to type 'ReactNativeElement | null'.
+      Type '(props: Omit<ViewProps, "ref"> & { ref?: Ref<ReactNativeElement> | undefined; }) => ReactNode' is not assignable to type 'ReactNativeElement'.
+src/video/useCall.ts(143,31): error TS2345: Argument of type '(reason: number) => void' is not assignable to parameter of type '(reason?: DisconnectReason | undefined) => void'.
+  Types of parameters 'reason' and 'reason' are incompatible.
+    Type 'import("/app/frontend/node_modules/@livekit/protocol/dist/index").DisconnectReason | undefined' is not assignable to type 'number'.
+      Type 'undefined' is not assignable to type 'number'.
+error Command failed with exit code 2.
+info Visit https://yarnpkg.com/en/docs/cli/run for documentation about this command.
+FAIL TypeScript full check
+==> Frontend interaction-feedback
+PASS: 60 TS/TSX files parsed; opacity, feedback and persistence regression checks passed.
+These are isolated source tests, not a full TypeScript type-check or device build.
+PASS Frontend interaction-feedback
+==> Frontend attention-monitor
+PASS: cursor/blur/visibility deduplication, return, consent suspension, touch exclusion and cleanup.
+PASS Frontend attention-monitor
+==> Frontend camera-audience
+PASS: per-viewer camera permissions, audio-only exception, default deny and restore.
+PASS Frontend camera-audience
+==> Frontend room-experience
+PASS: distinct host experiences, local preview defaults/cleanup, disabled media launch, real counts, management access and safe startup preferences.
+PASS Frontend room-experience
+==> Frontend crown-login
+PASS: real login wiring, 2FA expansion/code handling, verification and invitation routes, safe return paths, network errors, duplicate prevention and decorative shell.
+PASS Frontend crown-login
+==> Live API smoke (no credentials): http://127.0.0.1:8001
+{"status":"ok"}
+PASS backend /health
+{"service":"FX CALL","screen_sharing":"disabled"}
+PASS backend /api/
+PASS unauthenticated /api/auth/me returns 401
+==> Python dependency resolver consistency
+No broken requirements found.
+PASS Python dependency resolver consistency
+
+RESULT: FAIL
+REPORT: /app/.fxcall-backups/validation-20261128-114945.txt
+LIVE CAMERA, LIVEKIT, MONGODB WRITES, AUTHENTICATION AND PERMISSIONS REQUIRE AN EMERGENT RUNTIME / DEVICE TEST.
+NO PUSH. NO DEPLOY.

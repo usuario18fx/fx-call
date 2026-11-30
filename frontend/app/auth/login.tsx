@@ -1,11 +1,11 @@
 import { Link, useLocalSearchParams, useRouter } from "expo-router";
-import React, { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import React, { useRef, useState } from "react";
+import { Pressable, Text, TextInput, View } from "react-native";
 
 import { useAuth } from "@/src/auth";
-import { AuthShell } from "@/src/components/AuthShell";
-import { Button, ErrorText, Field, s } from "@/src/components/ui";
-import { colors, spacing } from "@/src/theme";
+import { emailCharge, emailForRegistration } from "@/src/authIdentity";
+import { loginDestination } from "@/src/authNavigation";
+import { CrownAuthShell, CrownField, CrownSubmit, crownAuthStyles as styles } from "@/src/components/CrownAuthShell";
 
 export default function Login() {
   const { login } = useAuth();
@@ -17,36 +17,63 @@ export default function Login() {
   const [needTotp, setNeedTotp] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const submitting = useRef(false);
+  const passwordInput = useRef<TextInput>(null);
+  const totpInput = useRef<TextInput>(null);
 
   const submit = async () => {
+    if (submitting.current) return;
     setError(null);
-    if (!email.trim() || !password) return setError("Enter your email and password.");
+    if (!email.trim() || !password) return setError("Introduce tu username o email y tu contraseña.");
+    if (needTotp && !/^\d{6}$/.test(totp)) return setError("Introduce los 6 dígitos de tu aplicación de autenticación.");
+    submitting.current = true;
     setBusy(true);
-    const r = await login(email, password, needTotp ? totp : undefined);
-    setBusy(false);
-    if (r.ok) return router.replace((params.next as any) || "/(tabs)/meetings");
-    if (r.reason === "totp_required" || r.reason === "invalid_totp") setNeedTotp(true);
-    if (r.reason === "email_not_verified") return router.push({ pathname: "/auth/verify", params: { email: email.trim() } });
-    setError(r.message);
+    try {
+      const result = await login(email.trim(), password, needTotp ? totp : undefined);
+      if (result.ok) return router.replace(result.needsOnboarding ? { pathname: "/(tabs)/account", params: { welcome: "1", next: params.next || "" } } : loginDestination(params.next) as any);
+      if (result.reason === "totp_required" || result.reason === "invalid_totp") {
+        setNeedTotp(true);
+        setError(result.reason === "invalid_totp" ? "El código no es válido. Intenta con un código nuevo." : "Introduce el código de tu aplicación de autenticación para continuar.");
+        return;
+      }
+      if (result.reason === "email_not_verified") return router.push({ pathname: "/auth/verify", params: { email: email.trim() } });
+      setError(result.message);
+    } catch {
+      setError("No se pudo iniciar sesión. Comprueba tu conexión e inténtalo de nuevo.");
+    } finally {
+      submitting.current = false;
+      setBusy(false);
+    }
   };
 
-  return (
-    <AuthShell title="Sign in" subtitle="One account for iPhone, Android and the web.">
-      <Field testID="login-email-input" label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" placeholder="you@company.com" />
-      <Field testID="login-password-input" label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" placeholder="••••••••••" onSubmitEditing={submit} />
-      {needTotp ? (
-        <Field testID="login-totp-input" label="Authenticator code" value={totp} onChangeText={(t) => setTotp(t.replace(/\D/g, "").slice(0, 6))} keyboardType="number-pad" placeholder="123456" />
-      ) : null}
-      <ErrorText testID="login-error">{error}</ErrorText>
-      <Button testID="login-submit-button" label="Sign in" icon="log-in" loading={busy} onPress={submit} />
-      <View style={{ flexDirection: "row", justifyContent: "space-between", gap: spacing.md, flexWrap: "wrap" }}>
-        <Link href="/auth/forgot" asChild>
-          <Pressable testID="forgot-password-link" hitSlop={8}><Text style={[s.body, { color: colors.onBrandTertiary }]}>Forgot password?</Text></Pressable>
-        </Link>
-        <Link href="/auth/register" asChild>
-          <Pressable testID="go-register-link" hitSlop={8}><Text style={[s.body, { color: colors.onBrandTertiary }]}>Create account</Text></Pressable>
-        </Link>
-      </View>
-    </AuthShell>
-  );
+  return <CrownAuthShell charge={emailCharge(email)} title="Iniciar sesión" subtitle="Una cuenta para iPhone, Android y la web.">
+    <CrownField testID="login-email-input" label="Username o email" value={email}
+      onChangeText={(value) => { setEmail(value); setNeedTotp(false); setTotp(""); }}
+      autoCapitalize="none" autoCorrect={false} keyboardType="default" autoComplete="username" textContentType="username"
+      placeholder="Tu username o tu@correo.com" editable={!busy} returnKeyType="next" onSubmitEditing={() => passwordInput.current?.focus()} />
+    <CrownField testID="login-password-input" inputRef={passwordInput} label="Contraseña" value={password} onChangeText={setPassword}
+      secureTextEntry autoComplete="current-password" textContentType="password" placeholder="••••••••" editable={!busy}
+      onSubmitEditing={() => { if (needTotp) totpInput.current?.focus(); else void submit(); }} returnKeyType={needTotp ? "next" : "go"} />
+    {needTotp ? <View style={{ gap: 6 }}>
+      <CrownField testID="login-totp-input" inputRef={totpInput} label="Código de autenticación" value={totp}
+        onChangeText={(value) => setTotp(value.replace(/\D/g, "").slice(0, 6))} keyboardType="number-pad" maxLength={6}
+        autoComplete="one-time-code" textContentType="oneTimeCode" placeholder="123456" editable={!busy} autoFocus
+        onSubmitEditing={() => { void submit(); }} returnKeyType="go" />
+      <Text style={styles.helper}>Abre tu aplicación de autenticación e introduce el código actual.</Text>
+    </View> : null}
+    {error ? <Text testID="login-error" accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.error}>{error}</Text> : null}
+    <CrownSubmit busy={busy} onPress={submit} />
+    <View style={styles.links}>
+      <Link href={{ pathname: "/auth/forgot", params: { identity: email.trim() } }} asChild>
+        <Pressable testID="forgot-password-link" accessibilityRole="link" style={styles.link} disabled={busy}>
+          <Text style={styles.linkText}>¿Olvidaste tu contraseña?</Text>
+        </Pressable>
+      </Link>
+      <Link href={{ pathname: "/auth/register", params: { email: emailForRegistration(email), next: params.next || "" } }} asChild>
+        <Pressable testID="go-register-link" onPress={() => { setPassword(""); setTotp(""); setNeedTotp(false); }} accessibilityRole="link" style={styles.link} disabled={busy}>
+          <Text style={styles.linkText}>Crear cuenta</Text>
+        </Pressable>
+      </Link>
+    </View>
+  </CrownAuthShell>;
 }

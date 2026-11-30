@@ -1,6 +1,8 @@
 import { storage } from "@/src/utils/storage";
 
-export const API_BASE = `${process.env.EXPO_PUBLIC_BACKEND_URL}/api`;
+// Never fall back to the frontend origin: it can return index.html for API paths.
+const backend = (process.env.EXPO_PUBLIC_BACKEND_URL || "").trim().replace(/\/+$/, "");
+export const API_BASE = backend ? (/\/api$/i.test(backend) ? backend : `${backend}/api`) : "";
 const ACCESS_KEY = "fx_access_token";
 const REFRESH_KEY = "fx_refresh_token";
 
@@ -47,7 +49,10 @@ function errorMessage(data: any, status: number): string {
 }
 
 async function request<T>(path: string, opts: Opts, token: string | null): Promise<T> {
-  const headers: Record<string, string> = { ...(opts.headers || {}) };
+  if (!/^https?:\/\//i.test(API_BASE)) {
+    throw new ApiError(0, "Falta configurar EXPO_PUBLIC_BACKEND_URL con la dirección de tu backend. Reinicia Expo después de configurarla.");
+  }
+  const headers: Record<string, string> = { Accept: "application/json", ...(opts.headers || {}) };
   if (opts.body !== undefined) headers["Content-Type"] = "application/json";
   if (token) headers.Authorization = `Bearer ${token}`;
   let res: Response;
@@ -62,13 +67,16 @@ async function request<T>(path: string, opts: Opts, token: string | null): Promi
   }
   const text = await res.text();
   let data: any = null;
-  try {
-    data = text ? JSON.parse(text) : null;
-  } catch {
-    // Proxies/CDNs answer 502/504 with HTML; surface a clean ApiError instead of a raw SyntaxError.
-    if (!res.ok) throw new ApiError(res.status, errorMessage(null, res.status));
-    throw new ApiError(res.status, "Unexpected server response.");
+  if (text.trim()) {
+    try { data = JSON.parse(text); }
+    catch {
+      const html = /^\s*</.test(text) || (res.headers.get("content-type") || "").includes("text/html");
+      throw new ApiError(502, html
+        ? "El servidor devolvió una página web en lugar de la API. Revisa EXPO_PUBLIC_BACKEND_URL y que /api llegue al backend; después reinicia Expo."
+        : "La API devolvió una respuesta no válida. Intenta de nuevo o comprueba el backend.");
+    }
   }
+  if (res.ok && data === null && res.status !== 204) throw new ApiError(502, "La API devolvió una respuesta vacía.");
   if (!res.ok) throw new ApiError(res.status, errorMessage(data, res.status));
   return data as T;
 }

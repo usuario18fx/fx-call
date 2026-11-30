@@ -1,0 +1,147 @@
+{
+  "source_commit": "4b4010cc443240446440f2f94ee868694a63fb21",
+  "project_root": "/app",
+  "created": "2026-11-28T11:48:12Z",
+  "entries": [
+    {
+      "path": "frontend/app",
+      "existed": true,
+      "directory": true
+    },
+    {
+      "path": "frontend/src",
+      "existed": true,
+      "directory": true
+    },
+    {
+      "path": "README.md",
+      "existed": true,
+      "directory": false
+    },
+    {
+      "path": "backend/attention_policy.py",
+      "existed": false,
+      "directory": false
+    },
+    {
+      "path": "backend/auth_routes.py",
+      "existed": true,
+      "directory": false
+    },
+    {
+      "path": "backend/core.py",
+      "existed": true,
+      "directory": false
+    },
+    {
+      "path": "backend/emailer.py",
+      "existed": true,
+      "directory": false
+    },
+    {
+      "path": "backend/requirements.txt",
+      "existed": true,
+      "directory": false
+    },
+    {
+      "path": "backend/room_enforcement.py",
+      "existed": false,
+      "directory": false
+    },
+    {
+      "path": "backend/room_policy.py",
+      "existed": false,
+      "directory": false
+    },
+    {
+      "path": "backend/room_routes.py",
+      "existed": true,
+      "directory": false
+    },
+    {
+      "path": "backend/server.py",
+      "existed": true,
+      "directory": false
+    },
+    {
+      "path": "frontend/assets/fonts/CG.ttf",
+      "existed": true,
+      "directory": false
+    },
+    {
+      "path": "frontend/assets/fonts/DMSans.ttf",
+      "existed": true,
+      "directory": false
+    },
+    {
+      "path": "frontend/assets/images/auth-plaque.jpg",
+      "existed": false,
+      "directory": false
+    },
+    {
+      "path": "frontend/assets/images/logo.png",
+      "existed": true,
+      "directory": false
+    },
+    {
+      "path": "frontend/package.json",
+      "existed": true,
+      "directory": false
+    },
+    {
+      "path": "frontend/tests/attention-monitor.cjs",
+      "existed": false,
+      "directory": false
+    },
+    {
+      "path": "frontend/tests/camera-audience.cjs",
+      "existed": false,
+      "directory": false
+    },
+    {
+      "path": "frontend/tests/crown-login.cjs",
+      "existed": false,
+      "directory": false
+    },
+    {
+      "path": "frontend/tests/interaction-feedback.cjs",
+      "existed": false,
+      "directory": false
+    },
+    {
+      "path": "frontend/tests/room-experience.cjs",
+      "existed": false,
+      "directory": false
+    },
+    {
+      "path": "frontend/yarn.lock",
+      "existed": true,
+      "directory": false
+    },
+    {
+      "path": "tests/__init__.py",
+      "existed": true,
+      "directory": false
+    },
+    {
+      "path": "tests/test_attention_policy.py",
+      "existed": false,
+      "directory": false
+    },
+    {
+      "path": "tests/test_capture_policy.py",
+      "existed": false,
+      "directory": false
+    },
+    {
+      "path": "tests/test_room_experience.py",
+      "existed": false,
+      "directory": false
+    },
+    {
+      "path": "tests/test_room_policy.py",
+      "existed": false,
+      "directory": false
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "expo-router";
+import React, { useRef, useState } from "react";
+import { Modal, View } from "react-native";
+
+import { api } from "@/src/api";
+import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
+import { useAuth } from "@/src/auth";
+import { CrownField, CrownSubmit, MetalPanel } from "@/src/components/CrownAuthShell";
+import { MultimediaSection } from "@/src/components/MultimediaSection";
+import { PublicStudio, type StudioStart } from "@/src/components/PublicStudio";
+import { PublicWaitingList } from "@/src/components/PublicWaitingList";
+import { useRoomNavigation } from "@/src/components/RoomNavigation";
+import { Screen } from "@/src/components/Screen";
+import { Body, Button, ErrorText, Heading, Label, useToast } from "@/src/components/ui";
+import { colors, spacing } from "@/src/theme";
+
+export default function Room() {
+  const { mode, setMenuOpen } = useRoomNavigation();
+  const { user } = useAuth();
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const creating = useRef(false);
+  const [nameOpen, setNameOpen] = useState(false);
+  const [roomTitle, setRoomTitle] = useState("FX CALL · Videollamada 1 a 1");
+  const [nameError, setNameError] = useState<string | null>(null);
+  const startPreference = useRef<StudioStart>({ camera: false, microphone: false });
+  const createDirect = async (start: StudioStart) => {
+    if (creating.current || !user) return;
+    if (!roomTitle.trim()) { setNameError("Escribe el nombre de tu sala."); return; }
+    creating.current = true;
+    setBusy(true);
+    try {
+      const room = await api<{ id: string; max_participants?: number }>("/rooms", { body: {
+        title: roomTitle.trim(), kind: "private", capacity: 2,
+        invite_defaults: { expires: "1h", require_approval: true },
+      } });
+      void queryClient.invalidateQueries({ queryKey: ["rooms"] });
+      // Do not advertise a 1:1 room against an older backend that silently ignored capacity.
+      if (room.max_participants !== 2) {
+        toast("El backend necesita actualizarse para limitar la sala a 2 personas. No se abrió la llamada; revisa la sala creada desde MEETING.", "error");
+        return;
+      }
+      setNameOpen(false);
+      router.push({ pathname: "/host/[id]", params: { id: room.id, panel: "invites", startCam: start.camera ? "on" : "off", startMic: start.microphone ? "on" : "off" } });
+    } catch (error) {
+      toast(error instanceof Error ? error.message : "No se pudo crear la sala.", "error");
+    } finally {
+      creating.current = false;
+      setBusy(false);
+    }
+  };
+  return <Screen testID="room-screen">
+    <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
+      <View style={{ flex: 1, gap: spacing.xs }}><Heading size={26}>ROOM</Heading><Label>{mode === "direct" ? "VIDEOCALL / 1 A 1" : mode === "public" ? "PÚBLICA / ESPERA" : "MULTIMEDIA"}</Label></View>
+      <Button testID="room-options-button" label="Opciones" icon="chevron-down" compact variant="secondary" onPress={() => setMenuOpen(true)} />
+    </View>
+    {mode === "direct" ? <>
+      <Body style={{ color: colors.muted }}>Prepara tu cámara antes de invitar a una persona. Mantén pulsado ROOM para cambiar de espacio; también puedes usar Opciones.</Body>
+      <PublicStudio mode="direct" title="FX CALL · Videollamada 1 a 1" creating configured={false} canEnter={!!user && !busy} busy={busy} onEnter={(start) => { if (!busy) { startPreference.current = start; setNameError(null); setNameOpen(true); } }} />
+    </> : mode === "public" ? <PublicWaitingList /> : <MultimediaSection />}
+    <Modal visible={nameOpen} transparent animationType="fade" onRequestClose={() => { if (!busy) setNameOpen(false); }}>
+      <View style={{ flex: 1, backgroundColor: colors.scrim }}>
+        <KeyboardAwareScrollView bottomOffset={28} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: "center", padding: spacing.lg }}>
+          <View style={{ width: "100%", maxWidth: 500, alignSelf: "center" }}>
+            <MetalPanel testID="room-name-modal">
+              <Heading size={22}>Dale nombre a tu sala</Heading>
+              <Body>Una videollamada privada para ti y una persona. Después podrás crear la invitación.</Body>
+              <CrownField testID="direct-room-title" label="Nombre de la sala" value={roomTitle} onChangeText={setRoomTitle} maxLength={80} editable={!busy} onSubmitEditing={() => { void createDirect(startPreference.current); }} />
+              {nameError ? <ErrorText>{nameError}</ErrorText> : null}
+              <CrownSubmit testID="direct-room-confirm" busy={busy} label="Crear e invitar" busyLabel="Creando…" icon="video" onPress={() => { void createDirect(startPreference.current); }} />
+              <Button testID="direct-room-cancel" label="Cancelar" variant="ghost" disabled={busy} onPress={() => setNameOpen(false)} />
+            </MetalPanel>
+          </View>
+        </KeyboardAwareScrollView>
+      </View>
+    </Modal>
+  </Screen>;
+}

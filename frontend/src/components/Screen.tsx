@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import React from "react";
-import { Platform, Pressable, ScrollView, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
+import { Pressable, StyleProp, StyleSheet, View, ViewStyle } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -39,45 +39,27 @@ export function Screen({ title, back, right, children, scroll = true, maxWidth =
   ) : null;
   const pad = bottomPad ?? insets.bottom + spacing.xl;
   const inner = <View style={[styles.content, { maxWidth }, contentStyle]}>{children}</View>;
-  const scrollContent = [
-    styles.scrollContent,
-    { paddingBottom: pad, paddingTop: header ? spacing.md : insets.top + spacing.lg },
-  ];
   return (
     <View style={styles.root} testID={testID}>
       {header}
-      {scroll ? Platform.OS === "web" ? (
-        <ScrollView
-          style={styles.scroller}
-          keyboardShouldPersistTaps="handled"
-          refreshControl={refreshControl}
-          contentContainerStyle={scrollContent}
-        >
-          {inner}
-        </ScrollView>
-      ) : (
+      {scroll ? (
         <KeyboardAwareScrollView
-          style={styles.scroller}
           bottomOffset={24}
           keyboardShouldPersistTaps="handled"
-          keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
           refreshControl={refreshControl}
-          contentContainerStyle={scrollContent}
+          contentContainerStyle={{ paddingBottom: pad, paddingTop: header ? spacing.md : insets.top + spacing.lg }}
         >
           {inner}
         </KeyboardAwareScrollView>
       ) : (
-        <View style={[styles.fixedContent, { paddingBottom: pad }]}>{inner}</View>
+        <View style={{ flex: 1, paddingBottom: pad }}>{inner}</View>
       )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, minHeight: 0, backgroundColor: colors.surface },
-  scroller: { flex: 1, minHeight: 0 },
-  scrollContent: { flexGrow: 1 },
-  fixedContent: { flex: 1, minHeight: 0 },
+  root: { flex: 1, backgroundColor: colors.surface },
   header: { backgroundColor: colors.surface, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.divider, paddingBottom: spacing.md, paddingHorizontal: spacing.lg },
   headerInner: { width: "100%", alignSelf: "center", flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 44 },
   back: { width: 44, height: 44, alignItems: "center", justifyContent: "center", marginLeft: -spacing.sm },

@@ -3299,6 +3299,11 @@ expo-asset@~58.0.18:
     "@expo/image-utils" "^0.12.5"
     expo-constants "~58.0.13"
 
+expo-audio@~58.0.12:
+  version "58.0.12"
+  resolved "https://registry.yarnpkg.com/expo-audio/-/expo-audio-58.0.12.tgz#6f0f192eacce31b900d4358b39fac880d8613914"
+  integrity sha512-PNVqGyxZET+hSQ/JfX29VPzdj+W5qo7zRSQabN4T/0+EmnnMvyPf5u6FbaGWQuerXKMvKIy7RwSc13ldaye1RA==
+
 expo-blur@58.0.5:
   version "58.0.5"
   resolved "https://registry.yarnpkg.com/expo-blur/-/expo-blur-58.0.5.tgz#55f32f4817e91f06a996c40cc65913eb515d3f69"
@@ -3334,6 +3339,11 @@ expo-file-system@~58.0.10:
   resolved "https://registry.yarnpkg.com/expo-file-system/-/expo-file-system-58.0.10.tgz#b08a38143580f4fff528d90afc954e519dbdf805"
   integrity sha512-n0M7amp/Bv9TAqVfTWq1zGykmQJWiPzDePZIKp8YYKkVvY7N65bo96sMBQlHkhAyW4I1B6MZABnybliy5DXQig==
 
+expo-file-system@~58.0.15:
+  version "58.0.15"
+  resolved "https://registry.yarnpkg.com/expo-file-system/-/expo-file-system-58.0.15.tgz#a793eb08f6d493b13c08d5dcd16bab15e330a37b"
+  integrity sha512-Mu+JF5xV7NovtTHpQSA59felqhODUDI5BvzsS3KK1Kj3W/kZw3LHrXCB9NuhqnzUWyhIFminifrtQlSDQiMyIA==
+
 expo-font@58.0.9, expo-font@~58.0.9:
   version "58.0.9"
   resolved "https://registry.yarnpkg.com/expo-font/-/expo-font-58.0.9.tgz#66e906810ffe91ec69d938037440c0bf467dcb08"
@@ -3348,18 +3358,6 @@ expo-haptics@58.0.7:
   version "58.0.7"
   resolved "https://registry.yarnpkg.com/expo-haptics/-/expo-haptics-58.0.7.tgz#88f72bd09f1d93248138e4bb2c91a286e102bd6f"
   integrity sha512-mAY3rbng6EuYysq9wnJKhKwYYlDjqnPYcS5OXe3zj4TlAaOFMl/EfiSOuAMawc2nsXCAnwJ5U0E11nq5zQO0mg==
-
-expo-image-loader@~58.0.3:
-  version "58.0.3"
-  resolved "https://registry.yarnpkg.com/expo-image-loader/-/expo-image-loader-58.0.3.tgz#a67add1a5a6545429ebefb3a5dc76c185964ad1a"
-  integrity sha512-zlHudxC8OObyqCHmvdxJqURI7886KJ0cUJyn7R/a8FOD9fP837xKDN+u4SIt7XsSSVPNXzMd4Y7mN0pmup8NGA==
-
-expo-image-picker@~58.0.10:
-  version "58.0.10"
-  resolved "https://registry.yarnpkg.com/expo-image-picker/-/expo-image-picker-58.0.10.tgz#060fb7abef9d322439666e5c590684d77ed7677c"
-  integrity sha512-yqQC9UYMWSUxk6U0jaS1vE1w+b9Ru0FJmQ3KjUf9Q9oVg5xBxmg8+Ts+usazMAuPoskNIXJ++VZ+uK6br9yUGQ==
-  dependencies:
-    expo-image-loader "~58.0.3"
 
 expo-image@58.0.16:
   version "58.0.16"

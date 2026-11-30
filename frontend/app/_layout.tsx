@@ -4,7 +4,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useEffect } from "react";
-import { Platform, StyleSheet } from "react-native";
+import { LogBox, Platform, StyleSheet } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
@@ -12,9 +12,12 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider } from "@/src/auth";
 import { ErrorBoundary } from "@/src/components/error-boundary";
 import { ToastProvider } from "@/src/components/ui";
+import { loadFeedbackPrefs } from "@/src/feedback";
+import { setCaptureProtection } from "@/src/privacy/shield";
 import { queryClient } from "@/src/query-client";
 import { colors } from "@/src/theme";
 
+LogBox.ignoreAllLogs(true);
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 // STRICT NO SCREEN SHARING: on the website, display capture can never be invoked by this app.
@@ -31,6 +34,13 @@ if (Platform.OS === "web" && typeof navigator !== "undefined" && navigator.media
 }
 
 export default function RootLayout() {
+  // App-wide ownership keeps protection requested across call → host/account navigation.
+  useEffect(() => {
+    void setCaptureProtection(true);
+    void loadFeedbackPrefs().catch(() => {});
+    return () => { void setCaptureProtection(false); };
+  }, []);
+
   const [loaded, fontError] = useFonts({
     Cormorant: require("../assets/fonts/CG.ttf"),
     DMSans: require("../assets/fonts/DMSans.ttf"),

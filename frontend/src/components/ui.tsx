@@ -2,12 +2,12 @@ import { Image } from "expo-image";
 import { Lucide } from "@react-native-vector-icons/lucide";
 import React, { createContext, useCallback, useContext, useRef, useState } from "react";
 import {
-  ActivityIndicator, Pressable, StyleProp, StyleSheet, Text, TextInput, TextInputProps, TextStyle, View, ViewStyle,
+  ActivityIndicator, Pressable, Switch as NativeSwitch, StyleProp, StyleSheet, Text, TextInput, TextInputProps, TextProps, TextStyle, View, ViewStyle,
 } from "react-native";
 import Animated, { FadeInDown, FadeOutUp, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { colors, fonts, radius, spacing } from "@/src/theme";
+import { colors, fonts, interaction, radius, spacing } from "@/src/theme";
 
 export const Icon = Lucide;
 export type IconName = React.ComponentProps<typeof Lucide>["name"];
@@ -30,14 +30,14 @@ export function Label({ children, style, color = colors.muted }: { children: Rea
   return <Text style={[s.label, { color }, style]}>{children}</Text>;
 }
 
-export function Body({ children, style, testID, numberOfLines, selectable }: { children: React.ReactNode; style?: StyleProp<TextStyle>; testID?: string; numberOfLines?: number; selectable?: boolean }) {
-  return <Text testID={testID} numberOfLines={numberOfLines} selectable={selectable} style={[s.body, style]}>{children}</Text>;
+export function Body({ children, style, testID, numberOfLines, selectable, accessibilityLiveRegion }: { children: React.ReactNode; style?: StyleProp<TextStyle>; testID?: string; numberOfLines?: number } & Pick<TextProps, "selectable" | "accessibilityLiveRegion">) {
+  return <Text testID={testID} numberOfLines={numberOfLines} selectable={selectable} accessibilityLiveRegion={accessibilityLiveRegion} style={[s.body, style]}>{children}</Text>;
 }
 
 type BtnProps = {
   label: string;
   onPress: () => void;
-  variant?: "primary" | "secondary" | "danger" | "ghost";
+  variant?: "primary" | "secondary" | "danger" | "ghost" | "studio";
   icon?: IconName;
   loading?: boolean;
   disabled?: boolean;
@@ -51,6 +51,7 @@ export function Button({ label, onPress, variant = "primary", icon, loading, dis
   const anim = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   const palette = {
     primary: { bg: colors.brandPrimary, fg: colors.onBrandPrimary, border: colors.brandPrimary },
+    studio: { bg: colors.studioAccent, fg: colors.studioBg, border: colors.studioAccent },
     secondary: { bg: colors.surfaceSecondary, fg: colors.onSurfaceSecondary, border: colors.borderStrong },
     danger: { bg: colors.error, fg: colors.onError, border: colors.error },
     ghost: { bg: "transparent", fg: colors.onSurface, border: colors.borderStrong },
@@ -61,11 +62,12 @@ export function Button({ label, onPress, variant = "primary", icon, loading, dis
       <Pressable
         testID={testID}
         accessibilityRole="button"
+        accessibilityState={{ disabled: !!off, busy: !!loading }}
         disabled={off}
         onPress={onPress}
         onPressIn={() => (scale.value = withTiming(0.97, { duration: 90 }))}
         onPressOut={() => (scale.value = withTiming(1, { duration: 140 }))}
-        style={[s.btn, compact && s.btnCompact, { backgroundColor: palette.bg, borderColor: palette.border, opacity: off ? 0.5 : 1 }]}
+        style={[s.btn, compact && s.btnCompact, { backgroundColor: palette.bg, borderColor: palette.border, opacity: off ? interaction.disabled : 1 }]}
       >
         {loading ? <ActivityIndicator color={palette.fg} /> : icon ? <Icon name={icon} size={compact ? 16 : 18} color={palette.fg} /> : null}
         <Text style={[s.btnText, { color: palette.fg }, compact && { fontSize: 13 }]}>{label}</Text>
@@ -74,20 +76,35 @@ export function Button({ label, onPress, variant = "primary", icon, loading, dis
   );
 }
 
-export function IconButton({ icon, onPress, testID, tone = "default", size = 52, label, active }: {
-  icon: IconName; onPress: () => void; testID: string; tone?: "default" | "danger" | "brand"; size?: number; label: string; active?: boolean;
+export function IconButton({ icon, onPress, testID, tone = "default", size = 52, label, active, disabled = false }: {
+  icon: IconName; onPress: () => void; testID: string; tone?: "default" | "danger" | "brand"; size?: number; label: string; active?: boolean; disabled?: boolean;
 }) {
   const bg = tone === "danger" ? colors.error : tone === "brand" || active ? colors.brandPrimary : colors.surfaceSecondary;
   const fg = tone === "danger" ? colors.onError : colors.onSurfaceSecondary;
+  // Inactive toggles recede (opacity .6 + outline); neutral/enabled controls stay full.
+  const dimmed = tone !== "danger" && active === false;
   return (
-    <Pressable testID={testID} accessibilityLabel={label} accessibilityRole="button" onPress={onPress}
-      style={({ pressed }) => [{ width: size, height: size, borderRadius: radius.md, backgroundColor: bg, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.94 : 1 }] }]}>
+    <Pressable testID={testID} accessibilityLabel={label} accessibilityRole="button"
+      accessibilityState={{ disabled, ...(active === undefined ? {} : { selected: active }) }} disabled={disabled} onPress={onPress}
+      style={({ pressed }) => [{
+        width: size, height: size, borderRadius: size / 2, backgroundColor: bg,
+        opacity: disabled ? interaction.disabled : dimmed ? interaction.inactive : interaction.enabled,
+        borderWidth: dimmed ? 1 : 0, borderColor: colors.border,
+        alignItems: "center", justifyContent: "center",
+        transform: [{ scale: pressed ? 0.94 : 1 }],
+      }]}>
       <Icon name={icon} size={size * 0.42} color={fg} />
     </Pressable>
   );
 }
 
-export function Field({ label, error, testID, style, inputStyle, ...rest }: TextInputProps & { label: string; error?: string | null; testID: string; inputStyle?: StyleProp<TextStyle> }) {
+/** Off is still interactive; disabled is a distinct, lower-opacity state. */
+export function Switch({ value, disabled, style, ...props }: React.ComponentProps<typeof NativeSwitch>) {
+  return <NativeSwitch {...props} value={value} disabled={disabled}
+    style={[{ opacity: disabled ? interaction.disabled : value ? interaction.enabled : interaction.inactive }, style]} />;
+}
+
+export function Field({ label, error, testID, style, ...rest }: TextInputProps & { label: string; error?: string | null; testID: string }) {
   const [focus, setFocus] = useState(false);
   return (
     <View style={[{ gap: spacing.xs }, style as any]}>
@@ -97,7 +114,7 @@ export function Field({ label, error, testID, style, inputStyle, ...rest }: Text
         placeholderTextColor={colors.muted}
         onFocus={() => setFocus(true)}
         onBlur={() => setFocus(false)}
-        style={[s.input, inputStyle, { borderColor: error ? colors.error : focus ? colors.brandPrimary : colors.border }]}
+        style={[s.input, { borderColor: error ? colors.error : focus ? colors.brandPrimary : colors.border }]}
         {...rest}
       />
       {error ? <Text style={s.error}>{error}</Text> : null}

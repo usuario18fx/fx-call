@@ -1,51 +1,48 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
+import { Text } from "react-native";
 
 import { publicApi } from "@/src/api";
 import { useAuth } from "@/src/auth";
-import { AuthShell } from "@/src/components/AuthShell";
-import { Button, ErrorText, Field, useToast } from "@/src/components/ui";
+import { emailCharge } from "@/src/authIdentity";
+import { CrownAuthShell, CrownField, CrownSubmit, crownAuthStyles as styles } from "@/src/components/CrownAuthShell";
+import { Button, useToast } from "@/src/components/ui";
 
 export default function Verify() {
-  const { email: initial } = useLocalSearchParams<{ email?: string }>();
+  const params = useLocalSearchParams<{ email?: string; next?: string }>();
   const { verifyEmail } = useAuth();
   const router = useRouter();
   const toast = useToast();
-  const [email, setEmail] = useState(initial ?? "");
+  const [email, setEmail] = useState(params.email || "");
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-
+  const locked = useRef(false);
   const submit = async () => {
+    if (locked.current) return;
     setError(null);
-    if (code.length !== 6) return setError("Enter the 6-digit code from your email.");
-    setBusy(true);
+    if (!/^\d{6}$/.test(code)) return setError("Introduce los 6 dígitos del correo.");
+    locked.current = true; setBusy(true);
     try {
-      await verifyEmail(email, code);
-      router.replace("/(tabs)/meetings");
-    } catch (e: any) {
-      setError(e.message);
-    } finally {
-      setBusy(false);
-    }
+      await verifyEmail(email.trim(), code);
+      router.replace({ pathname: "/(tabs)/account", params: { welcome: "1", next: params.next || "" } });
+    } catch (e: any) { setError(e.message); }
+    finally { locked.current = false; setBusy(false); }
   };
-
   const resend = async () => {
+    if (locked.current) return;
+    locked.current = true; setBusy(true); setError(null);
     try {
       await publicApi("/auth/resend-verification", { body: { email: email.trim() } });
-      toast("A new code is on its way.", "success");
-    } catch (e: any) {
-      setError(e.message);
-    }
+      toast("Si la cuenta necesita verificación, enviamos un nuevo código.", "success");
+    } catch (e: any) { setError(e.message); }
+    finally { locked.current = false; setBusy(false); }
   };
-
-  return (
-    <AuthShell title="Verify email" subtitle={`Enter the code we sent${email ? ` to ${email}` : ""}. It expires in 15 minutes.`}>
-      {!initial ? <Field testID="verify-email-input" label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" /> : null}
-      <Field testID="verify-code-input" label="Verification code" value={code} onChangeText={(t) => setCode(t.replace(/\D/g, "").slice(0, 6))} keyboardType="number-pad" placeholder="123456" onSubmitEditing={submit} />
-      <ErrorText testID="verify-error">{error}</ErrorText>
-      <Button testID="verify-submit-button" label="Verify & continue" icon="badge-check" loading={busy} onPress={submit} />
-      <Button testID="verify-resend-button" label="Resend code" variant="ghost" onPress={resend} />
-    </AuthShell>
-  );
+  return <CrownAuthShell charge={emailCharge(email)} title="Verifica tu email" subtitle="El código confirma que el correo es tuyo. Caduca en 15 minutos.">
+    <CrownField testID="verify-email-input" label="Username o email" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} editable={!busy} />
+    <CrownField testID="verify-code-input" label="Código de verificación" value={code} onChangeText={(value) => setCode(value.replace(/\D/g, "").slice(0, 6))} maxLength={6} keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" placeholder="123456" editable={!busy} onSubmitEditing={() => { void submit(); }} />
+    {error ? <Text testID="verify-error" accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
+    <CrownSubmit testID="verify-submit-button" label="Verificar y continuar" busyLabel="Verificando…" icon="badge-check" busy={busy} onPress={submit} />
+    <Button testID="verify-resend-button" label="Reenviar código" disabled={busy} variant="ghost" onPress={resend} />
+  </CrownAuthShell>;
 }

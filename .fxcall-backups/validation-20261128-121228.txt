@@ -1,0 +1,61 @@
+FX CALL 4b4010c - validation started Sat Nov 28 12:12:28 UTC 2026
+==> Essential protected files (existence only, never dump secrets)
+PRESENT frontend/app.json
+PRESENT frontend/tsconfig.json
+PRESENT frontend/scripts/cmd-guard.js
+PRESENT backend/.env
+Backend .env keys: COMPATIBLE
+Expo backend URL: PRESENT
+Backend core dependency versions: MATCH
+==> Backend policy suite (27)
+...........................
+----------------------------------------------------------------------
+Ran 27 tests in 0.084s
+
+OK
+PASS Backend policy suite (27)
+==> Backend room contract suite (5)
+.....
+----------------------------------------------------------------------
+Ran 5 tests in 0.026s
+
+OK
+PASS Backend room contract suite (5)
+==> Backend Python compile
+PASS Backend Python compile
+DEPENDENCY INSTALL SKIPPED. Run with second argument install if approved.
+==> TypeScript full check
+yarn run v1.22.22
+$ /app/frontend/node_modules/.bin/tsc --noEmit
+Done in 2.14s.
+PASS TypeScript full check
+==> Frontend interaction-feedback
+PASS: 60 TS/TSX files parsed; opacity, feedback and persistence regression checks passed.
+These are isolated source tests, not a full TypeScript type-check or device build.
+PASS Frontend interaction-feedback
+==> Frontend attention-monitor
+PASS: cursor/blur/visibility deduplication, return, consent suspension, touch exclusion and cleanup.
+PASS Frontend attention-monitor
+==> Frontend camera-audience
+PASS: per-viewer camera permissions, audio-only exception, default deny and restore.
+PASS Frontend camera-audience
+==> Frontend room-experience
+PASS: distinct host experiences, local preview defaults/cleanup, disabled media launch, real counts, management access and safe startup preferences.
+PASS Frontend room-experience
+==> Frontend crown-login
+PASS: real login wiring, 2FA expansion/code handling, verification and invitation routes, safe return paths, network errors, duplicate prevention and decorative shell.
+PASS Frontend crown-login
+==> Live API smoke (no credentials): http://127.0.0.1:8001
+{"status":"ok"}
+PASS backend /health
+{"service":"FX CALL","screen_sharing":"disabled"}
+PASS backend /api/
+PASS unauthenticated /api/auth/me returns 401
+==> Python dependency resolver consistency
+No broken requirements found.
+PASS Python dependency resolver consistency
+
+RESULT: PASS
+REPORT: /app/.fxcall-backups/validation-20261128-121228.txt
+LIVE CAMERA, LIVEKIT, MONGODB WRITES, AUTHENTICATION AND PERMISSIONS REQUIRE AN EMERGENT RUNTIME / DEVICE TEST.
+NO PUSH. NO DEPLOY.

@@ -11,6 +11,9 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Request, WebSocke
 from livekit import api as lk
 from pydantic import BaseModel, EmailStr, Field
 
+from attention_policy import attention_snapshot, transition_attention
+from room_policy import MAX_PARTICIPANTS, CAMERA_JOIN_SECONDS, camera_required, room_capacity
+from room_enforcement import (reserve_seat, release_seat, send_to_waiting, confirm_camera, begin_pause, media_call, quarantine)
 from auth_routes import consume_challenge, issue_challenge
 from core import (PUBLIC_APP_URL, audit, aware, clean, client_ip, current_user, db, decode_token, hub,
                   make_guest_token, new_id, now, ok, optional_user, rate_limit, sha256)
@@ -63,8 +66,12 @@ async def lk_remove(room_id: str, pid: str) -> None:
 
 
 async def lk_set_subscribe(room_id: str, pid: str, can_subscribe: bool) -> None:
-    perm = lk.ParticipantPermission(can_subscribe=can_subscribe, can_publish=True, can_publish_data=False,
-                                    can_publish_sources=[lk.TrackSource.CAMERA, lk.TrackSource.MICROPHONE])
+    participant = await db.participants.find_one({"id": pid, "room_id": room_id}, {"_id": 0})
+    room = await db.rooms.find_one({"id": room_id}, {"_id": 0})
+    joining = bool(participant and room and camera_required(room, participant) and participant.get("awaiting_camera"))
+    allowed = bool(participant and participant["status"] == "approved" and can_subscribe and not joining)
+    perm = lk.ParticipantPermission(can_subscribe=allowed, can_publish=True, can_publish_data=False,
+                                    can_publish_sources=[lk.TrackSource.CAMERA] if joining else [lk.TrackSource.CAMERA, lk.TrackSource.MICROPHONE])
     await lk_call(lambda c: c.room.update_participant(lk.UpdateParticipantRequest(room=room_id, identity=pid, permission=perm)))
 
 
@@ -85,7 +92,7 @@ class RoomSettings(BaseModel):
     auto_remove_on_capture: bool = False
     block_rejoin_after_removal: bool = True
     watermark: bool = True
-    capture_protection: bool = False
+    capture_protection: Literal[True] = True
 
 
 class CaptureCaps(BaseModel):
@@ -101,7 +108,15 @@ class DeviceIn(BaseModel):
     capture: CaptureCaps = CaptureCaps()
 
 
+class InviteDefaults(BaseModel):
+    expires: Literal["15m", "1h", "1d", "1w"] = "1h"
+    require_approval: bool = True
+
+
 class RoomIn(BaseModel):
+    capacity: Literal[2, 25] = 25
+    kind: Literal["private", "public"] = "private"
+    invite_defaults: InviteDefaults = Field(default_factory=InviteDefaults)
     title: str = Field(min_length=1, max_length=80)
     settings: RoomSettings = RoomSettings()
 
@@ -114,7 +129,7 @@ class InviteIn(BaseModel):
     name: str = Field(min_length=1, max_length=60)
     require_approval: bool = True
     max_uses: Optional[int] = Field(default=None, ge=1, le=1000)  # None = unlimited, 1 = one-time
-    expires: Literal["1h", "1d", "1w", "never", "custom"] = "1d"
+    expires: Literal["15m", "1h", "1d", "1w", "never", "custom"] = "1d"
     custom_expires_at: Optional[datetime] = None
 
 
@@ -143,6 +158,15 @@ class StateIn(BaseModel):
 class EventIn(BaseModel):
     event_type: Literal["screenshot", "recording_started", "recording_stopped"]
     detection_source: str = Field(max_length=80)
+
+
+class CameraAudienceIn(BaseModel):
+    hidden: bool
+
+
+class AttentionIn(BaseModel):
+    action: Literal["exit", "return", "lock", "unlock"]
+    revision: int = Field(ge=0)
 
 
 class MessageIn(BaseModel):
@@ -216,7 +240,7 @@ async def new_participant_key(pid: str) -> str:
 async def create_room(body: RoomIn, user=Depends(current_user)):
     await rate_limit(f"room-create:{user['id']}", 30, 3600)
     room = {"id": new_id(), "host_id": user["id"], "host_name": user["display_name"], "title": body.title.strip(),
-            "status": "active", "locked": False, "settings": body.settings.model_dump(), "created_at": now(), "ended_at": None}
+            "status": "active", "kind": body.kind, "invite_defaults": body.invite_defaults.model_dump(), "max_participants": body.capacity, "active_seats": [], "locked": False, "settings": body.settings.model_dump(), "created_at": now(), "ended_at": None}
     await db.rooms.insert_one(dict(room))
     await audit(room["id"], user["id"], "room_created")
     return clean(room)
@@ -290,6 +314,8 @@ async def host_key(room_id: str, device: DeviceIn, user=Depends(current_user)):
     p = await db.participants.find_one({"room_id": room_id, "user_id": user["id"], "role": "host"})
     fields = {"platform": device.platform, "os": device.os, "model": device.model, "capture": device.capture.model_dump(),
               "display_name": user["display_name"], "status": "approved"}
+    if p and p.get("attention", {}).get("waiting"):
+        fields["attention"] = {**attention_snapshot(p), "waiting": False, "outside": False, "strikes": 0, "revision": attention_snapshot(p)["revision"] + 1}
     if p:
         await db.participants.update_one({"id": p["id"]}, {"$set": fields})
         pid = p["id"]
@@ -307,7 +333,7 @@ async def create_invite(room_id: str, body: InviteIn, user=Depends(current_user)
     room = await host_room(room_id, user)
     if room["status"] != "active":
         raise HTTPException(410, "This meeting has ended")
-    delta = {"1h": timedelta(hours=1), "1d": timedelta(days=1), "1w": timedelta(weeks=1)}.get(body.expires)
+    delta = {"15m": timedelta(minutes=15), "1h": timedelta(hours=1), "1d": timedelta(days=1), "1w": timedelta(weeks=1)}.get(body.expires)
     expires_at = now() + delta if delta else None
     if body.expires == "custom":
         if not body.custom_expires_at or aware(body.custom_expires_at) <= now():
@@ -345,7 +371,7 @@ async def unblock(block_id: str, user=Depends(current_user)):
 async def invite_details(token: str, request: Request):
     await rate_limit(f"invite-view:{client_ip(request)}", 60, 600)
     inv, room = await get_invite(token)
-    return {"room_title": room["title"], "host_name": room["host_name"], "invite_name": inv["name"],
+    return {"room_title": room["title"], "room_kind": room.get("kind", "private"), "host_name": room["host_name"], "invite_name": inv["name"],
             "require_approval": inv["require_approval"], "state": invite_state(inv, room),
             "expires_at": clean({"e": inv.get("expires_at")})["e"], "privacy_rules": PRIVACY_RULES,
             "watermark": room["settings"]["watermark"]}
@@ -429,9 +455,9 @@ async def join(token: str, body: JoinIn, request: Request, user=Depends(optional
 @router.get("/rooms/{room_id}/me")
 async def me(room_id: str, p=Depends(participant_auth)):
     room = await db.rooms.find_one({"id": room_id}, {"_id": 0})
-    return {"participant": pub_participant(p),
+    return {"participant": pub_participant(p), "server_time": now().isoformat(),
             "room": {"id": room["id"], "title": room["title"], "host_name": room["host_name"], "status": room["status"],
-                     "locked": room["locked"], "settings": room["settings"]},
+                     "locked": room["locked"], "settings": room["settings"], "kind": room.get("kind", "private"), "max_participants": room_capacity(room)},
             "video_configured": lk_configured()}
 
 
@@ -441,7 +467,50 @@ async def roster(room_id: str, p=Depends(participant_auth)):
         raise HTTPException(403, "Not admitted")
     parts = await db.participants.find({"room_id": room_id, "status": "approved"}, {"_id": 0}).to_list(500)
     return [{"id": x["id"], "display_name": x["display_name"], "role": x["role"], "platform": x["platform"],
-             "camera_on": x.get("camera_on"), "mic_on": x.get("mic_on"), "in_call": x.get("in_call")} for x in parts]
+             "camera_on": x.get("camera_on"), "mic_on": x.get("mic_on"), "in_call": x.get("in_call"), "attention": attention_snapshot(x)} for x in parts]
+
+
+@router.get("/rooms/{room_id}/attention")
+async def get_attention(room_id: str, p=Depends(participant_auth)):
+    return attention_snapshot(p)
+
+
+@router.post("/rooms/{room_id}/attention")
+async def update_attention(room_id: str, body: AttentionIn, p=Depends(participant_auth)):
+    # Separate from security-events: mouse/focus changes are NOT native capture signals.
+    if p["status"] != "approved":
+        raise HTTPException(403, "Not admitted")
+    room = await db.rooms.find_one({"id": room_id}, {"_id": 0})
+    if not room or room["status"] != "active":
+        raise HTTPException(410, "This meeting has ended")
+    if p.get("platform") != "web" and body.action in ("exit", "return"):
+        raise HTTPException(422, "Attention monitoring is web-only")
+    state = attention_snapshot(p)
+    if state["revision"] != body.revision:
+        raise HTTPException(409, "Attention state changed; refresh before continuing")
+    next_state = transition_attention(state, body.action)
+    if next_state == state:
+        return state
+    # Compare-and-swap prevents duplicate/concurrent browser events counting twice.
+    query = {"id": p["id"], "status": "approved"}
+    if "attention" in p:
+        query["attention.revision"] = state["revision"]
+    else:
+        query["attention"] = {"$exists": False}
+    update = {"attention": next_state}
+    if next_state["waiting"]:
+        update.update(status="pending", in_call=False, waiting_reason="attention_policy")
+    result = await db.participants.update_one(query, {"$set": update})
+    if not result.modified_count:
+        raise HTTPException(409, "Attention state changed; refresh before continuing")
+    await notify(room_id, "attention_update", participant_id=p["id"], attention=next_state)
+    if next_state["waiting"]:
+        # Revoke server permissions as well as removing the live connection.
+        await release_seat(room_id, p["id"])
+        await quarantine(room_id, p["id"])
+        await notify(room_id, "participant_update")
+        await hub.send(room_id, {"type": "you_update", "actions": ["attention_waiting"]}, to_pid=p["id"])
+    return next_state
 
 
 @router.post("/rooms/{room_id}/media-token")
@@ -453,13 +522,71 @@ async def media_token(room_id: str, p=Depends(participant_auth)):
         raise HTTPException(410, "This meeting has ended")
     if not lk_configured():
         raise HTTPException(503, "Video service is not configured yet")
-    grants = lk.VideoGrants(room_join=True, room=room_id, can_subscribe=not p.get("video_restricted", False), can_publish=True,
-                            can_publish_data=False, can_publish_sources=ALLOWED_SOURCES, can_update_own_metadata=False)
+    required = camera_required(room, p)
+    await reserve_seat(room_id, p["id"])
+    try:
+        # LiveKit also enforces the physical participant cap, including cached tokens.
+        await media_call(lambda c: c.room.create_room(lk.CreateRoomRequest(name=room_id, max_participants=room_capacity(room))))
+    except Exception:
+        await release_seat(room_id, p["id"])
+        raise HTTPException(503, "No se pudo preparar la sala de video")
+    grants = lk.VideoGrants(room_join=True, room=room_id, can_subscribe=not required and not p.get("video_restricted", False), can_publish=True,
+                            can_publish_data=False, can_publish_sources=ALLOWED_SOURCES if not required else ["camera"], can_update_own_metadata=False)
     token = (lk.AccessToken(LK_KEY, LK_SECRET).with_identity(p["id"]).with_name(p["display_name"])
              .with_metadata(json.dumps({"role": p["role"]})).with_grants(grants).with_ttl(timedelta(minutes=10)).to_jwt())
-    await db.participants.update_one({"id": p["id"]}, {"$set": {"in_call": True, "joined_at": now()}})
+    fields = {"in_call": True, "joined_at": now(), "media_issued_at": now()}
+    if required:
+        fields.update(awaiting_camera=True, camera_join_deadline=now() + timedelta(seconds=CAMERA_JOIN_SECONDS))
+    result = await db.participants.update_one({"id": p["id"], "status": "approved"}, {"$set": fields})
+    if not result.matched_count:
+        await release_seat(room_id, p["id"])
+        raise HTTPException(403, "Not admitted")
     await notify(room_id, "participant_update")
     return {"server_url": LK_URL, "token": token, "allowed_sources": ALLOWED_SOURCES}
+
+
+async def admitted_room(room_id, p):
+    if p["status"] != "approved":
+        raise HTTPException(403, "Not admitted")
+    room = await db.rooms.find_one({"id": room_id}, {"_id": 0})
+    if not room or room["status"] != "active":
+        raise HTTPException(410, "This meeting has ended")
+    return room
+
+
+@router.post("/rooms/{room_id}/camera-ready")
+async def camera_ready(room_id: str, p=Depends(participant_auth)):
+    room = await admitted_room(room_id, p)
+    return await confirm_camera(room, p)
+
+
+@router.post("/rooms/{room_id}/camera-pause")
+async def camera_pause(room_id: str, p=Depends(participant_auth)):
+    room = await admitted_room(room_id, p)
+    if not p.get("in_call") or p.get("awaiting_camera"):
+        raise HTTPException(409, "Activa la cámara para entrar primero")
+    return await begin_pause(room, p)
+
+
+@router.post("/rooms/{room_id}/camera-unavailable")
+async def camera_unavailable(room_id: str, p=Depends(participant_auth)):
+    room = await admitted_room(room_id, p)
+    if camera_required(room, p):
+        await send_to_waiting(room_id, p, "camera_required")
+    return ok()
+
+
+@router.post("/rooms/{room_id}/camera-audience/{target_id}")
+async def camera_audience(room_id: str, target_id: str, body: CameraAudienceIn, p=Depends(participant_auth)):
+    room = await admitted_room(room_id, p)
+    if room.get("kind", "private") != "public":
+        raise HTTPException(422, "La selección de audiencia es para reuniones públicas")
+    target = await db.participants.find_one({"id": target_id, "room_id": room_id}, {"_id": 0})
+    if not target or target_id == p["id"]:
+        raise HTTPException(404, "Participant not found")
+    operation = "$addToSet" if body.hidden else "$pull"
+    await db.participants.update_one({"id": p["id"], "status": "approved"}, {operation: {"camera_hidden_from": target_id}})
+    return ok()
 
 
 @router.post("/rooms/{room_id}/state")
@@ -475,6 +602,7 @@ async def update_state(room_id: str, body: StateIn, p=Depends(participant_auth))
 
 @router.post("/rooms/{room_id}/leave")
 async def leave(room_id: str, p=Depends(participant_auth)):
+    await release_seat(room_id, p["id"])
     await db.participants.update_one({"id": p["id"]}, {"$set": {"in_call": False}})
     await notify(room_id, "participant_update")
     return ok()
@@ -503,7 +631,8 @@ async def security_event(room_id: str, body: EventIn, p=Depends(participant_auth
     if penalize and s["auto_remove_on_capture"]:
         actions.append("participant_removed")
         await db.participants.update_one({"id": p["id"]}, {"$set": {"status": "removed", "in_call": False, "removed_reason": "capture_event"}})
-        await lk_remove(room_id, p["id"])
+        await release_seat(room_id, p["id"])
+        await quarantine(room_id, p["id"])
         if s["block_rejoin_after_removal"]:
             actions.append("rejoin_blocked")
     ev = {"id": new_id(), "room_id": room_id, "participant_id": p["id"], "user_id": p.get("user_id"), "username": p["display_name"],
@@ -516,8 +645,6 @@ async def security_event(room_id: str, body: EventIn, p=Depends(participant_auth
         await hub.send(room_id, {"type": "security_event", "event": clean(ev)}, host_only=True)
     if "participant_warned" in actions or "participant_removed" in actions or "video_restricted" in actions:
         await hub.send(room_id, {"type": "you_update", "actions": actions}, to_pid=p["id"])
-    if "participant_removed" in actions:
-        await hub.kick(room_id, p["id"])
     return {"id": ev["id"], "actions": actions}
 
 
@@ -550,13 +677,11 @@ async def moderate(room_id: str, pid: str, action: Literal["approve", "reject", 
     if not p or p["role"] == "host":
         raise HTTPException(404, "Participant not found")
     if action == "approve":
-        if room["status"] != "active":
-            raise HTTPException(410, "This meeting has ended")
         if p["status"] != "pending":
             raise HTTPException(409, "Participant is not waiting")
         if room["locked"]:
             raise HTTPException(423, "Unlock the room before admitting participants")
-        await db.participants.update_one({"id": pid}, {"$set": {"status": "approved"}})
+        await db.participants.update_one({"id": pid}, {"$set": {"status": "approved", "awaiting_camera": False, "camera_pause_deadline": None, "waiting_reason": None, "attention": {**attention_snapshot(p), "waiting": False, "outside": False, "strikes": 0, "revision": attention_snapshot(p)["revision"] + 1}}})
     elif action == "reject":
         await db.participants.update_one({"id": pid}, {"$set": {"status": "rejected", "in_call": False}})
     elif action == "remove":
@@ -575,11 +700,11 @@ async def moderate(room_id: str, pid: str, action: Literal["approve", "reject", 
         restricted = action == "restrict-video"
         await db.participants.update_one({"id": pid}, {"$set": {"video_restricted": restricted}})
         await lk_set_subscribe(room_id, pid, not restricted)
+    if action in ("remove", "reject", "block"):
+        await release_seat(room_id, pid)
     await audit(room_id, user["id"], f"participant_{action}", pid)
     await notify(room_id, "participant_update")
     await hub.send(room_id, {"type": "you_update", "actions": [action]}, to_pid=pid)
-    if action in ("reject", "remove", "block"):
-        await hub.kick(room_id, pid)  # they were told above; now stop streaming room signals to them
     return ok()
 
 
@@ -590,25 +715,16 @@ async def ws_endpoint(ws: WebSocket):
     await ws.accept()
     room_id = None
     try:
-        raw = await asyncio.wait_for(ws.receive_text(), timeout=10)
-        if len(raw) > 512:
-            await ws.close(code=1009)
-            return
-        msg = json.loads(raw)
+        msg = json.loads(await asyncio.wait_for(ws.receive_text(), timeout=10))
         room_id, key = str(msg.get("room_id", ""))[:64], str(msg.get("key", ""))[:128]
         p = await db.participants.find_one({"room_id": room_id, "key_hash": sha256(key)}, {"_id": 0})
-        # Only people still waiting or admitted may listen; removed/left/rejected/blocked get nothing.
-        if not p or p["status"] not in ("pending", "approved"):
-            room_id = None  # not registered in the hub, nothing to clean up
+        if not p or p["status"] in ("rejected", "blocked"):
             await ws.close(code=4401)
             return
         hub.add(room_id, ws, p)
         await ws.send_text(json.dumps({"type": "ready"}))
         while True:
-            # keepalive pings only; no client-originated events are trusted here
-            if len(await ws.receive_text()) > 256:
-                await ws.close(code=1009)
-                return
+            await ws.receive_text()  # keepalive pings only; no client-originated events are trusted here
     except (WebSocketDisconnect, asyncio.TimeoutError, json.JSONDecodeError, AttributeError):
         pass
     finally:

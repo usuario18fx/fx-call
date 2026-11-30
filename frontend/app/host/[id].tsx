@@ -1,9 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
-import { Modal, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Modal, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { api, saveParticipantKey } from "@/src/api";
+import { PublicStudio, type StudioStart } from "@/src/components/PublicStudio";
+import { PrivateRoomOverview } from "@/src/components/RoomExperience";
 import { Screen } from "@/src/components/Screen";
 import { Badge, Body, Button, Card, Heading, Icon, Label, Loading, useToast } from "@/src/components/ui";
 import { ChipRow, EventRow, Invite, InvitePanel, Participant, ParticipantRow, SecEvent, Settings, SettingsPanel } from "@/src/components/host-panels";
@@ -13,21 +15,22 @@ import { useRoomSocket } from "@/src/realtime";
 import { colors, fonts, spacing } from "@/src/theme";
 
 type Dashboard = {
-  room: { id: string; title: string; status: string; locked: boolean; settings: Settings };
+  room: { id: string; title: string; kind?: "private" | "public"; max_participants?: number; invite_defaults?: { expires: string; require_approval: boolean }; status: string; locked: boolean; settings: Settings };
   participants: Participant[]; events: SecEvent[]; invites: Invite[];
   blocks: { id: string; email: string; display_name: string }[]; video_configured: boolean;
 };
 type Tab = "people" | "waiting" | "alerts" | "invites" | "settings";
 
 export default function HostDashboard() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, startCam, startMic, panel } = useLocalSearchParams<{ id: string; startCam?: string; startMic?: string; panel?: string }>();
   const router = useRouter();
   const toast = useToast();
-  const { width } = useWindowDimensions();
-  // Three columns only when each panel can remain readable without horizontal overflow.
-  const wide = width >= 1320;
-  const narrow = width < 620;
-  const [tab, setTab] = useState<Tab>("people");
+  const [managementOpen, setManagementOpen] = useState(panel === "waiting" || panel === "invites");
+  const [startCameraOff, setStartCameraOff] = useState(startCam !== "on");
+  const [tab, setTab] = useState<Tab>(panel === "waiting" ? "waiting" : panel === "invites" ? "invites" : "people");
+  useEffect(() => {
+    if (panel === "waiting" || panel === "invites") { setTab(panel); setManagementOpen(true); }
+  }, [id, panel]);
   const [keyReady, setKeyReady] = useState(false);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const q = useQuery({ queryKey: ["dashboard", id], queryFn: () => api<Dashboard>(`/rooms/${id}/dashboard`), refetchInterval: 5000 });
@@ -83,7 +86,7 @@ export default function HostDashboard() {
     { key: "settings" as Tab, label: "Settings" },
   ];
 
-  const panel = (t: Tab) => {
+  const renderPanel = (t: Tab) => {
     if (t === "people")
       return people.length + others.length === 0 ? (
         <Card style={styles.empty}><Icon name="shield" size={32} color={colors.muted} /><Body style={{ color: colors.muted }}>Room is empty. Waiting for guests.</Body></Card>
@@ -115,63 +118,47 @@ export default function HostDashboard() {
           ) : d.events.map((e) => <EventRow key={e.id} e={e} />)}
         </Card>
       );
-    if (t === "invites") return <InvitePanel roomId={id} invites={d.invites} onDone={() => q.refetch()} />;
-    return <SettingsPanel roomId={id} settings={d.room.settings} onDone={() => q.refetch()} />;
+    if (t === "invites") return <InvitePanel roomId={id} roomKind={d.room.kind ?? "private"} initialExpiry={d.room.invite_defaults?.expires ?? "1h"} initialApproval={d.room.invite_defaults?.require_approval ?? true} invites={d.invites} onDone={() => q.refetch()} />;
+    return <SettingsPanel roomId={id} roomKind={d.room.kind ?? "private"} settings={d.room.settings} onDone={() => q.refetch()} />;
   };
 
-  return (
-    <Screen back title={d.room.title} testID="host-dashboard" maxWidth={1480} contentStyle={styles.dashboardContent}>
-      <View testID="crown-room-banner" style={styles.crownBar}>
-        <View style={styles.crownMark}>
-          <Icon name="crown" color="#6ED0FF" size={23} />
-        </View>
-        <View style={styles.crownCopy}>
-          <Label style={styles.crownEyebrow}>FX CALL · PRIVATE CONTROL</Label>
-          <Body style={styles.crownSubtitle}>Manage access, invitations and room security</Body>
-        </View>
-      </View>
-      <View style={styles.statusRow}>
-        <Badge testID="room-status-badge" label={active ? "Live" : "Ended"} tone={active ? "success" : "neutral"} />
-        <Badge testID="room-lock-badge" label={d.room.locked ? "Locked" : "Open to invitations"} tone={d.room.locked ? "warning" : "brand"} icon={d.room.locked ? "lock" : "lock-open"} />
-        <Badge label={live ? "Realtime connected" : "Realtime reconnecting"} tone={live ? "success" : "warning"} icon="radio" testID="realtime-badge" />
-        <Badge label="Screen sharing disabled" tone="neutral" icon="monitor-off" />
-      </View>
-      {!d.video_configured ? (
-        <Card style={{ borderColor: colors.warning }} testID="video-not-configured"><Body>Video service is not configured yet — add LiveKit credentials to enable calls.</Body></Card>
-      ) : null}
-      {active ? (
-        <View style={styles.controls}>
-          <Button testID="enter-call-button" label="Enter call" icon="video" style={narrow ? styles.mobileAction : styles.desktopAction} onPress={() => router.push(`/call/${id}`)} disabled={!keyReady} />
-          <Button testID="lock-room-button" label={d.room.locked ? "Unlock room" : "Lock room"} icon={d.room.locked ? "lock-open" : "lock"} variant="secondary" style={narrow ? styles.mobileAction : styles.desktopAction} onPress={setLock} />
-          <Button testID="end-call-all-button" label="End for everyone" icon="phone-off" variant="danger" style={narrow ? styles.mobileAction : styles.desktopAction} onPress={() => setConfirmEnd(true)} />
-        </View>
-      ) : (
-        <Body style={{ color: colors.muted }}>This meeting has ended. The security timeline remains available for 30 days.</Body>
-      )}
+  const openManagement = (next: Tab) => { setTab(next); setManagementOpen(true); };
+  const enterCall = (start: StudioStart) => router.push({ pathname: "/call/[id]", params: { id, startCam: start.camera ? "on" : "off", startMic: start.microphone ? "on" : "off" } });
 
-      {wide ? (
-        <View style={styles.desktopGrid}>
-          <View style={[styles.dashboardColumn, { flex: 1.15 }]}>
-            <Heading size={18}>Waiting room</Heading>
-            {panel("waiting")}
-            <Heading size={18}>Participants</Heading>
-            {panel("people")}
-          </View>
-          <View style={[styles.dashboardColumn, { flex: 0.9 }]}>
-            <Heading size={18}>Security timeline</Heading>
-            {panel("alerts")}
-          </View>
-          <View style={[styles.dashboardColumn, { flex: 1.05 }]}>
-            <ChipRow options={TABS.filter((t) => t.key === "invites" || t.key === "settings")} value={tab === "settings" ? "settings" : "invites"} onChange={setTab} testPrefix="dashboard-tab" />
-            {panel(tab === "settings" ? "settings" : "invites")}
+  return (
+    <Screen back title={d.room.title} testID="host-dashboard" maxWidth={1200}>
+      {d.room.kind === "public" ? (
+        <PublicStudio title={d.room.title} connectedCount={people.filter((person) => person.in_call).length} waitingCount={waiting.length}
+          configured={d.video_configured} canEnter={keyReady} active={active} initialCamera={startCam === "on"} initialMicrophone={startMic === "on"} onEnter={enterCall}
+          onManage={openManagement} onInvites={() => openManagement("invites")} />
+      ) : (
+        <PrivateRoomOverview capacity={d.room.max_participants} title={d.room.title} waitingCount={waiting.length} inviteCount={d.invites.filter((invite) => invite.state === "valid").length}
+          active={active} canEnter={keyReady && d.video_configured} startCameraOff={startCameraOff} setStartCameraOff={setStartCameraOff}
+          onEnter={() => enterCall({ camera: !startCameraOff, microphone: true })}
+          onInvites={() => openManagement("invites")} onWaiting={() => openManagement("waiting")} />
+      )}
+      {!d.video_configured && d.room.kind !== "public" ? <Card style={{ borderColor: colors.warning }} testID="video-not-configured"><Body>Video no configurado. Añade las credenciales de LiveKit en el servidor para poder entrar.</Body></Card> : null}
+      <View style={styles.statusRow}>
+        <Badge testID="room-status-badge" label={active ? "Sala abierta" : "Sala finalizada"} tone={active ? "success" : "neutral"} />
+        <Badge testID="room-lock-badge" label={d.room.locked ? "Acceso bloqueado" : "Admite invitaciones"} tone={d.room.locked ? "warning" : "brand"} icon={d.room.locked ? "lock" : "lock-open"} />
+        <Badge label={live ? "Control conectado" : "Reconectando control"} tone={live ? "success" : "warning"} icon="radio" testID="realtime-badge" />
+        <Badge label="Compartir pantalla bloqueado" tone="neutral" icon="monitor-off" />
+      </View>
+      <View style={styles.controls}>
+        <Button testID="open-host-management" label="Administración y seguridad" icon="settings" variant="secondary" compact onPress={() => openManagement("people")} />
+        {active ? <Button testID="lock-room-button" label={d.room.locked ? "Desbloquear acceso" : "Bloquear acceso"} icon={d.room.locked ? "lock-open" : "lock"} variant="ghost" compact onPress={setLock} /> : null}
+        {active ? <Button testID="end-call-all-button" label="Finalizar para todos" icon="phone-off" variant="danger" compact onPress={() => setConfirmEnd(true)} /> : null}
+      </View>
+      {!active ? <Body style={{ color: colors.muted }}>La reunión finalizó. Su historial de seguridad continúa disponible según la política de retención.</Body> : null}
+      <Modal visible={managementOpen} transparent animationType="fade" onRequestClose={() => setManagementOpen(false)}>
+        <View style={styles.modalBg}>
+          <View style={styles.managementModal} testID="host-management-sheet">
+            <View style={styles.managementHeader}><Heading size={18}>Administración</Heading><Button testID="close-host-management" label="Cerrar" compact variant="ghost" icon="x" onPress={() => setManagementOpen(false)} /></View>
+            <ChipRow options={TABS} value={tab} onChange={setTab} testPrefix="dashboard-tab" />
+            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}>{renderPanel(tab)}</ScrollView>
           </View>
         </View>
-      ) : (
-        <>
-          <ChipRow options={TABS} value={tab} onChange={setTab} testPrefix="dashboard-tab" />
-          {panel(tab)}
-        </>
-      )}
+      </Modal>
 
       <Modal visible={confirmEnd} transparent animationType="fade" onRequestClose={() => setConfirmEnd(false)}>
         <View style={styles.modalBg}>
@@ -188,28 +175,12 @@ export default function HostDashboard() {
 }
 
 const styles = StyleSheet.create({
-  dashboardContent: { minWidth: 0, width: "100%", paddingHorizontal: spacing.lg },
-  crownBar: {
-    flexDirection: "row", alignItems: "center", gap: spacing.md, minWidth: 0,
-    backgroundColor: "#0D1A29", borderColor: "#205477", borderWidth: 1,
-    borderRadius: 6, padding: spacing.md,
-  },
-  crownMark: {
-    width: 44, height: 44, borderRadius: 6, borderWidth: 1,
-    borderColor: "#2779A8", backgroundColor: "#081625",
-    alignItems: "center", justifyContent: "center",
-  },
-  crownCopy: { flex: 1, minWidth: 0, gap: spacing.xs },
-  crownEyebrow: { color: "#92D4F7", letterSpacing: 1.6, fontSize: 11 },
-  crownSubtitle: { color: colors.onSurfaceSecondary, fontSize: 12 },
-  desktopGrid: { flexDirection: "row", alignItems: "flex-start", gap: spacing.lg, width: "100%" },
-  dashboardColumn: { minWidth: 0, gap: spacing.lg, flexShrink: 1 },
-  statusRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, minWidth: 0 },
-  controls: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, width: "100%" },
-  mobileAction: { width: "100%" },
-  desktopAction: { minWidth: 190, flexGrow: 0, flexShrink: 1 },
+  statusRow: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
+  controls: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   empty: { alignItems: "center", gap: spacing.md, paddingVertical: spacing.xxl },
-  blockRow: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", padding: spacing.md, gap: spacing.md, minWidth: 0 },
+  blockRow: { flexDirection: "row", alignItems: "center", padding: spacing.md, gap: spacing.md },
+  managementModal: { width: "100%", maxWidth: 900, maxHeight: "90%", flex: 1, backgroundColor: colors.studioBg, borderWidth: 1, borderColor: colors.studioStroke, borderRadius: 12, overflow: "hidden" },
+  managementHeader: { padding: spacing.lg, flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.md },
   modalBg: { flex: 1, backgroundColor: colors.scrim, alignItems: "center", justifyContent: "center", padding: spacing.xl },
   modal: { width: "100%", maxWidth: 420, gap: spacing.md },
   modalTitle: { fontFamily: fonts.display, fontSize: 24, color: colors.onSurfaceSecondary, textTransform: "uppercase", letterSpacing: 2 },

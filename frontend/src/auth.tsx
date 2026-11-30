@@ -1,18 +1,19 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
 import { api, ApiError, clearTokens, loadTokens, publicApi, saveTokens, setAuthLostHandler } from "@/src/api";
+import { queryClient } from "@/src/query-client";
 import { sessionDevice } from "@/src/device";
 
-export type User = { id: string; email: string; display_name: string; verified: boolean; totp_enabled: boolean; avatar_data_url?: string | null; created_at: string };
+export type User = { id: string; email: string; display_name: string; username?: string | null; bio?: string; profile_completed?: boolean; verified: boolean; totp_enabled: boolean; created_at: string };
 type TokenOut = { access_token: string; refresh_token: string; user: User };
 
-export type LoginResult = { ok: true } | { ok: false; reason: "totp_required" | "invalid_totp" | "email_not_verified" | "error"; message: string };
+export type LoginResult = { ok: true; needsOnboarding?: boolean } | { ok: false; reason: "totp_required" | "invalid_totp" | "email_not_verified" | "error"; message: string };
 
 type Ctx = {
   user: User | null;
   ready: boolean;
   login(email: string, password: string, totp?: string): Promise<LoginResult>;
-  register(email: string, password: string, displayName: string): Promise<void>;
+  register(email: string, password: string, displayName: string, username?: string): Promise<void>;
   verifyEmail(email: string, code: string): Promise<void>;
   logout(all?: boolean): Promise<void>;
   setUser(u: User): void;
@@ -30,7 +31,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    setAuthLostHandler(() => setUser(null));
+    setAuthLostHandler(() => { queryClient.clear(); setUser(null); });
     (async () => {
       try {
         if (await loadTokens()) await refreshUser();
@@ -44,6 +45,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const accept = async (out: TokenOut) => {
     await saveTokens(out.access_token, out.refresh_token);
+    queryClient.clear();
     setUser(out.user);
   };
 
@@ -57,7 +59,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             body: { email: email.trim(), password, totp_code: totp || undefined, device: sessionDevice() },
           });
           await accept(out);
-          return { ok: true };
+          return { ok: true, needsOnboarding: out.user.profile_completed === false };
         } catch (e) {
           const msg = e instanceof Error ? e.message : "Sign in failed";
           if (msg === "totp_required") return { ok: false, reason: "totp_required", message: "Enter the 6-digit code from your authenticator app." };
@@ -67,8 +69,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return { ok: false, reason: "error", message: msg };
         }
       },
-      async register(email, password, displayName) {
-        await publicApi("/auth/register", { body: { email: email.trim(), password, display_name: displayName.trim() } });
+      async register(email, password, displayName, username) {
+        await publicApi("/auth/register", { body: { email: email.trim(), password, display_name: displayName.trim(), username: username?.trim() || undefined } });
       },
       async verifyEmail(email, code) {
         await accept(await publicApi<TokenOut>("/auth/verify-email", { body: { email: email.trim(), code, device: sessionDevice() } }));
@@ -80,6 +82,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           if (!(e instanceof ApiError)) throw e;
         }
         await clearTokens();
+        queryClient.clear();
         setUser(null);
       },
       setUser,

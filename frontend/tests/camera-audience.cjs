@@ -1,0 +1,25 @@
+// Run: node tests/camera-audience.cjs (TS_MODULE may point to an external TypeScript install).
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const path = require('node:path');
+const ts = require(process.env.TS_MODULE || 'typescript');
+const file = path.join(__dirname, '../src/video/audience.ts');
+const result = ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } });
+const moduleUnderTest = { exports: {} };
+vm.runInNewContext(result.outputText, { module: moduleUnderTest, exports: moduleUnderTest.exports });
+const permissions = moduleUnderTest.exports.cameraAudiencePermissions;
+const denied = permissions(['denied', 'allowed'], ['denied'], ['microphone-track']);
+assert.equal(denied[0].allowAll, false);
+assert.equal(denied[0].participantIdentity, 'denied');
+assert.equal(denied[0].allowedTrackSids.join(','), 'microphone-track');
+assert.equal(denied[1].allowAll, true);
+assert.equal(permissions(['denied'], ['denied'], [])[0].allowedTrackSids.length, 0, 'No microphone must never mean allow all tracks');
+assert.equal(permissions(['denied'], [], ['microphone-track'])[0].allowAll, true);
+assert.equal(permissions([], ['denied'], ['microphone-track']).length, 0, 'Default deny applies to unlisted participants');
+const source = fs.readFileSync(path.join(__dirname, '../src/video/useCall.ts'), 'utf8');
+assert(source.includes('setTrackSubscriptionPermissions(false, []);'), 'Public publisher starts default-deny before connecting');
+assert(source.includes('cameraAudiencePermissions('));
+assert(source.includes('"/camera-pause"'));
+assert(source.includes('"/camera-ready"'));
+console.log('PASS: per-viewer camera permissions, audio-only exception, default deny and restore.');
