@@ -8,7 +8,7 @@ import { Pressable, StyleProp, StyleSheet, View, ViewStyle, useWindowDimensions 
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Body, Heading, Icon, Label, type IconName } from "@/src/components/ui";
+import { Body, Heading, Icon, Label, MetalTexture, type IconName } from "@/src/components/ui";
 import { colors, spacing } from "@/src/theme";
 
 // Transparent, ring-free FX CALL crown, bundled inline for web and native.
@@ -39,6 +39,7 @@ export function Screen({ title, subtitle, headerBottom, back, right, children, s
     <View testID="fx-shared-top-bar" style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
         <LinearGradient colors={["#152B3A", "#0C1922", "#080E14"]} style={StyleSheet.absoluteFill} />
+        <MetalTexture opacity={0.55} radius={0} />
       </View>
       <View style={[styles.headerInner, { maxWidth: Math.min(maxWidth, 760) }]}>
         {back ? (
@@ -108,6 +109,7 @@ export function FxHeaderAction({ testID, label, icon, onPress, danger = false, e
   return (
     <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} accessibilityState={expanded === undefined ? undefined : { expanded }} onPress={onPress}
       style={({ pressed }) => [styles.action, danger && styles.actionDanger, pressed && { opacity: 0.65 }]}>
+      <MetalTexture opacity={danger ? 0.14 : 0.5} />
       <Icon name={icon} size={18} color={tint} />
       {width >= 440 ? <Label color={tint} style={styles.actionText}>{label}</Label> : null}
     </Pressable>
