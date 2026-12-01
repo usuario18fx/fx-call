@@ -12,7 +12,7 @@ import { MultimediaSection } from "@/src/components/MultimediaSection";
 import { PublicStudio, type StudioStart } from "@/src/components/PublicStudio";
 import { PublicWaitingList } from "@/src/components/PublicWaitingList";
 import { useRoomNavigation } from "@/src/components/RoomNavigation";
-import { Screen } from "@/src/components/Screen";
+import { Screen, FxHeaderAction } from "@/src/components/Screen";
 import { Body, Button, ErrorText, Heading, Label, useToast } from "@/src/components/ui";
 import { colors, spacing } from "@/src/theme";
 
@@ -54,11 +54,10 @@ export default function Room() {
       setBusy(false);
     }
   };
-  return <Screen testID="room-screen">
-    <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
-      <View style={{ flex: 1, gap: spacing.xs }}><Heading size={26}>ROOM</Heading><Label>{mode === "direct" ? fxT("VIDEOCALL / 1 A 1") : mode === "public" ? fxT("PÚBLICA / ESPERA") : "MULTIMEDIA"}</Label></View>
-      <Button testID="room-options-button" label={fxT("Opciones")} icon="chevron-down" compact variant="secondary" onPress={() => setMenuOpen(true)} />
-    </View>
+  return <Screen testID="room-screen" title="ROOM"
+    subtitle={mode === "direct" ? fxT("VIDEOCALL / 1 A 1") : mode === "public" ? fxT("PÚBLICA / ESPERA") : "MULTIMEDIA"}
+    right={<FxHeaderAction testID="room-options-button" label={fxT("Opciones")} icon="chevron-down" onPress={() => setMenuOpen(true)} />}
+  >
     {mode === "direct" ? <>
       <PublicStudio mode="direct" description={<Body style={{ color: colors.muted }}>{fxT("Prepara tu cámara antes de invitar a una persona. Mantén pulsado ROOM para cambiar de espacio; también puedes usar Opciones.")}</Body>} title={fxT("FX CALL · Videollamada 1 a 1")} creating configured={false} canEnter={!!user && !busy} busy={busy} onEnter={(start) => { if (!busy) { startPreference.current = start; setNameError(null); setNameOpen(true); } }} />
     </> : mode === "public" ? <PublicWaitingList /> : <MultimediaSection />}
