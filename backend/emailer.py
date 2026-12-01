@@ -134,13 +134,37 @@ async def send_code_email(to: str, purpose: str, code: str) -> None:
     if DEV_OUTBOX and to.lower().endswith(TEST_DOMAINS):
         await db.dev_outbox.insert_one({"id": new_id(), "to": to.lower(), "purpose": purpose, "code": code, "created_at": now()})
         return
+    heading = {
+        "verify": "ᴠᴇʀɪꜰʏ ʏᴏᴜʀ ᴇᴍᴀɪʟ",
+        "reset": "ʀᴇꜱᴇᴛ ʏᴏᴜʀ ᴘᴀꜱꜱᴡᴏʀᴅ",
+        "guest": "ᴘʀɪᴠᴀᴛᴇ ᴀᴄᴄᴇꜱꜱ",
+    }[purpose]
+    intro = {
+        "verify": "You're almost in. Enter this code in FX CALL to verify your email.",
+        "reset": "Need a fresh start? Enter this code in FX CALL to reset your password.",
+        "guest": "One quick check. Enter this code in FX CALL to confirm your email.",
+    }[purpose]
     html = (
-        '<table role="presentation" width="100%" style="background:#0D0D0E"><tr><td style="padding:32px;font-family:Arial,sans-serif;color:#C6C9D1">'
-        '<p style="font-size:20px;letter-spacing:3px;color:#EAECEF;margin:0 0 16px">FX CALL</p>'
-        f'<p style="font-size:14px;margin:0 0 16px">{escape(line)}</p>'
-        f'<p style="font-size:32px;letter-spacing:8px;color:#FFFFFF;background:#145B89;padding:12px 20px;display:inline-block;border-radius:8px;margin:0 0 16px">{escape(code)}</p>'
-        '<p style="font-size:12px;color:#7E8490;margin:0">This code expires in 15 minutes. '
-        f'Sent by {escape(EMAIL_FROM_NAME)}. We never ask for your password by email.</p>'
-        "</td></tr></table>"
+        '<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1">'
+        '<meta name="color-scheme" content="dark"><meta name="supported-color-schemes" content="dark"></head>'
+        '<body bgcolor="#080E14" style="margin:0;background-color:#080E14;color:#E7E6E0;">'
+        '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#080E14" style="background-color:#080E14;"><tr>'
+        '<td align="center" style="padding:24px 12px;">'
+        '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#10222F" style="max-width:460px;background-color:#10222F;border:1px solid #426579;border-radius:6px;">'
+        '<tr><td align="center" style="padding:26px 20px 18px;border-bottom:1px solid #365363;">'
+        '<p style="margin:0 0 6px;color:#B6D0DF;font-size:30px;line-height:36px;font-family:Georgia,serif;">&#9813;</p>'
+        '<p style="margin:0;color:#E7E6E0;font-family:Georgia,serif;font-size:26px;letter-spacing:5px;">FX CALL</p>'
+        '<p style="margin:8px 0 0;color:#9DB5C1;font-family:Arial,sans-serif;font-size:10px;letter-spacing:2px;">ᴘʀɪᴠᴀᴄʏ ꜰɪʀꜱᴛ</p></td></tr>'
+        '<tr><td style="padding:26px 24px 12px;font-family:Arial,sans-serif;">'
+        f'<h1 style="margin:0 0 12px;font-size:21px;line-height:28px;color:#E7E6E0;font-family:Georgia,serif;font-weight:normal;">{escape(heading)}</h1>'
+        f'<p style="margin:0 0 22px;font-size:15px;line-height:23px;color:#C0D0DA;">{escape(intro)}</p>'
+        '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" bgcolor="#081722" style="background-color:#081722;border:1px solid #527E95;border-radius:6px;">'
+        '<tr><td align="center" style="padding:16px 8px 8px;color:#9DB5C1;font-size:10px;letter-spacing:2px;">ʏᴏᴜʀ ꜱᴇᴄᴜʀᴇ ᴄᴏᴅᴇ</td></tr>'
+        f'<tr><td align="center" style="padding:0 8px 17px;color:#E7E6E0;font-family:Consolas,monospace;font-size:32px;line-height:44px;letter-spacing:6px;font-weight:bold;">{escape(code)}</td></tr></table>'
+        '<p style="margin:16px 0 0;color:#B4C7D2;font-size:12px;line-height:19px;text-align:center;">Valid for 15 minutes. Keep it to yourself.</p>'
+        '</td></tr><tr><td style="padding:16px 24px 24px;font-family:Arial,sans-serif;color:#9DB5C1;font-size:12px;line-height:19px;">'
+        'If you didn’t request this, you can ignore this email. Never share your code or password.'
+        '</td></tr><tr><td align="center" style="border-top:1px solid #365363;padding:16px;color:#91A7B5;font-family:Arial,sans-serif;font-size:10px;letter-spacing:1px;">'
+        'FX CALL &nbsp; · &nbsp; ꜱᴛᴀʏ ᴘʀɪᴠᴀᴛᴇ</td></tr></table></td></tr></table></body></html>'
     )
     await send_email(to=to, subject=subject, html=html)
