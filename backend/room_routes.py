@@ -323,6 +323,28 @@ async def create_invite(room_id: str, body: InviteIn, user=Depends(current_user)
     return pub_invite(inv, room) | {"token": token, "url": f"{PUBLIC_APP_URL}/room/{token}"}
 
 
+class InviteExpiryIn(BaseModel):
+    expires_at: datetime
+
+
+@router.post("/rooms/{room_id}/invites/{invite_id}/expiry")
+async def update_invite_expiry(room_id: str, invite_id: str, body: InviteExpiryIn, user=Depends(current_user)):
+    room = await host_room(room_id, user)
+    if room["status"] != "active":
+        raise HTTPException(410, "This meeting has ended")
+    expiry = aware(body.expires_at)
+    if expiry <= now():
+        raise HTTPException(422, "Expiration must be in the future")
+    res = await db.invites.update_one(
+        {"id": invite_id, "room_id": room_id, "revoked": False},
+        {"$set": {"expires_at": expiry}},
+    )
+    if not res.matched_count:
+        raise HTTPException(404, "Invitation not found or revoked")
+    await audit(room_id, user["id"], "invite_expiry_updated", invite_id)
+    return ok()
+
+
 @router.post("/rooms/{room_id}/invites/{invite_id}/revoke")
 async def revoke_invite(room_id: str, invite_id: str, user=Depends(current_user)):
     await host_room(room_id, user)
