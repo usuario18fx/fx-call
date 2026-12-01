@@ -14,7 +14,7 @@ import { useRoomNavigation } from "@/src/components/RoomNavigation";
 import { loginDestination } from "@/src/authNavigation";
 import { validUsername } from "@/src/authIdentity";
 import { Screen, FxHeaderAction } from "@/src/components/Screen";
-import { Badge, Body, Button, Divider, ErrorText, Field, Heading, Icon, Label, Switch, useToast } from "@/src/components/ui";
+import { Badge, Body, Button, Divider, ErrorText, Field, Heading, Icon, Label, MetalTexture, Switch, useToast } from "@/src/components/ui";
 import { feedback, useFeedbackPrefs } from "@/src/feedback";
 import { deviceInfo } from "@/src/device";
 import { platformLabel, timeAgo } from "@/src/privacy/labels";
@@ -132,6 +132,7 @@ export default function Account() {
                 onPress={() => setSection(tab.key)}
                 style={({ pressed }) => [styles.accountNavItem, active && styles.accountNavActive, pressed && { opacity: 0.7 }]}
               >
+                <MetalTexture opacity={active ? 0.48 : 0.24} />
                 <Icon name={tab.icon} size={narrowHeader ? 17 : 19} color={active ? "#B8DAEA" : "#7995A5"} />
                 <Heading size={narrowHeader ? 11 : 14} style={[styles.accountNavLabel, active && styles.accountNavLabelActive]}>{fxT(tab.label)}</Heading>
                 <View style={[styles.accountNavIndicator, active && styles.accountNavIndicatorActive]} />
@@ -259,6 +260,7 @@ export default function Account() {
           <Button testID="sessions-retry" label={fxT("Reintentar")} variant="secondary" onPress={() => { void sessions.refetch(); }} />
         </> : (sessions.data ?? []).map((s) => (
           <View key={s.id} style={[styles.session, styles.fxDeviceRow]} testID={`session-row-${s.id}`}>
+            <MetalTexture opacity={0.38} />
             <Icon name={s.platform === "web" ? "monitor" : "smartphone"} size={20} color={colors.onSurface} />
             <View style={{ flex: 1 }}>
               <Body style={{ color: colors.onSurfaceSecondary }}>{s.device_name || platformLabel(s.platform)} · {s.os}</Body>
@@ -294,11 +296,13 @@ export default function Account() {
           </View>
         </View>
         <View style={styles.fxGroup}>
+          <MetalTexture opacity={0.38} />
           <CapRow label="Screenshot detection" on={caps.screenshot} />
           <CapRow label="Screen recording / mirroring" on={caps.recording} />
           <CapRow label="Screen sharing" on={false} offText="Disabled" />
         </View>
         <View style={styles.fxNote}>
+          <MetalTexture opacity={0.38} />
           <Label color={colors.authHighlight}>Protection limits</Label>
           <Body style={{ color: colors.authSoftText, fontSize: 13 }}>
             {Platform.OS === "web" ? "Browsers cannot reliably detect screenshots or screen recording." : "Native protection depends on your operating system. Detection does not guarantee prevention."}
