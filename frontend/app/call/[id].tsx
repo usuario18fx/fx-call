@@ -11,7 +11,7 @@ import { AttentionBorder, AttentionConsent } from "@/src/components/AttentionPri
 import { useAttention, type AttentionState } from "@/src/privacy/useAttention";
 import { useAttentionMonitor } from "@/src/privacy/useAttentionMonitor";
 import { ChatMessage, ChatSheet } from "@/src/components/ChatSheet";
-import { Badge, Body, Button, Heading, Icon, IconButton, Label, Loading, useToast } from "@/src/components/ui";
+import { Badge, Body, Button, Heading, Icon, IconButton, Label, Loading, MetalTexture, useToast } from "@/src/components/ui";
 import { Watermark } from "@/src/components/Watermark";
 import { PRIVACY_WARNING } from "@/src/privacy/labels";
 import { getCaptureCapabilities, startShield } from "@/src/privacy/shield";
@@ -364,6 +364,7 @@ function ActiveCallScreen() {
       <Modal visible={audienceOpen} transparent animationType="fade" onRequestClose={() => setAudienceOpen(false)}>
         <View style={styles.audienceScrim}>
           <View style={styles.audiencePanel}>
+            <MetalTexture opacity={0.78} />
             <Heading size={20}>Audiencia de mi cámara</Heading>
             <Body>Oculta tu video a una persona concreta. Tu audio sigue disponible. Esto no borra lo que esa persona ya haya visto o grabado.</Body>
             <ScrollView contentContainerStyle={{ gap: spacing.md }}>
