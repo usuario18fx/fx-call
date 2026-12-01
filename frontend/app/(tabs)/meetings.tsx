@@ -10,7 +10,7 @@ import { CrownField, MetalPanel, type MetalTone } from "@/src/components/CrownAu
 import { ChipRow } from "@/src/components/host-panels";
 import { PublicStudio, type StudioStart } from "@/src/components/PublicStudio";
 import { ExperienceRow, WaitingRoomPreview } from "@/src/components/RoomExperience";
-import { Screen } from "@/src/components/Screen";
+import { Screen, FxHeaderAction } from "@/src/components/Screen";
 import { Badge, Body, Button, Card, ErrorText, Field, Heading, Icon, Label, Logo, useToast } from "@/src/components/ui";
 import { timeAgo } from "@/src/privacy/labels";
 import { colors, radius, spacing } from "@/src/theme";
@@ -193,19 +193,12 @@ export default function Meetings() {
   return (
     <Screen
       testID="meetings-screen"
+      title="MEETING"
+      subtitle={user?.display_name || "FX CALL"}
+      right={<FxHeaderAction testID="meeting-menu-button" label={fxT("Opciones")} icon="menu" expanded={menuOpen} onPress={() => setMenuOpen((open) => !open)} />}
       maxWidth={760}
       refreshControl={<RefreshControl refreshing={rooms.isRefetching} onRefresh={async () => { await rooms.refetch(); }} tintColor={colors.onSurface} />}
     >
-      <View style={styles.top}>
-        <Logo size={48} />
-        <View style={{ flex: 1 }}>
-          <Heading size={26}>MEETING</Heading>
-          <Label>{user?.display_name || "FX CALL"}</Label>
-        </View>
-        <Pressable testID="meeting-menu-button" accessibilityRole="button" accessibilityLabel="Abrir paneles de Meeting" accessibilityState={{ expanded: menuOpen }} onPress={() => setMenuOpen((open) => !open)} hitSlop={8} style={({ pressed }) => [styles.menuButton, pressed && { backgroundColor: colors.surfaceTertiary }]}>
-          <Icon name="menu" size={24} color={colors.onSurfaceSecondary} />
-        </Pressable>
-      </View>
       <View style={styles.summaries} testID="meeting-summary-cards">
         {summaries.map((summary) => (
           <Pressable
