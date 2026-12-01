@@ -4,7 +4,8 @@ import { api, ApiError, clearTokens, loadTokens, publicApi, saveTokens, setAuthL
 import { queryClient } from "@/src/query-client";
 import { sessionDevice } from "@/src/device";
 
-export type User = { id: string; email: string; display_name: string; username?: string | null; bio?: string; profile_completed?: boolean; verified: boolean; totp_enabled: boolean; created_at: string };
+export type PrivateProfileInfo = { age: number | null; role: string | null; body_type: string | null; into: string; kinks: string[] };
+export type User = { private_info?: PrivateProfileInfo; id: string; email: string; display_name: string; username?: string | null; bio?: string; profile_completed?: boolean; verified: boolean; totp_enabled: boolean; created_at: string };
 type TokenOut = { access_token: string; refresh_token: string; user: User };
 
 export type LoginResult = { ok: true; needsOnboarding?: boolean } | { ok: false; reason: "totp_required" | "invalid_totp" | "email_not_verified" | "error"; message: string };
