@@ -23,6 +23,11 @@ export default function Root({ children }: PropsWithChildren) {
           dangerouslySetInnerHTML={{
             __html: `
               :root { color-scheme: dark; }
+              * { scrollbar-width: thin; scrollbar-color: #426579 #090d10; }
+              *::-webkit-scrollbar { width: 5px; height: 5px; }
+              *::-webkit-scrollbar-track { background: #090d10; }
+              *::-webkit-scrollbar-thumb { background: #426579; border-radius: 3px; }
+              *::-webkit-scrollbar-corner { background: #090d10; }
               input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus {
                 -webkit-text-fill-color: #E7E6E0 !important;
                 -webkit-box-shadow: 0 0 0 1000px #04131C inset !important;
