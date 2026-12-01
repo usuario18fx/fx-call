@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { AccessibilityInfo, Animated, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
-import { Body, Button, Heading, Icon, MetalTexture } from "./ui";
+import { Body, Button, Heading, Icon } from "./ui";
+import { MetalPanel } from "./CrownAuthShell";
 import { colors, radius, spacing } from "@/src/theme";
 import { useFxLanguage } from "@/src/fxLanguage";
 
@@ -48,8 +49,8 @@ export function AttentionConsent({ visible, saving, error, onChoose, onClose }: 
   return <Modal visible={visible} transparent animationType="fade" onRequestClose={close}>
     <View style={styles.scrim}>
       <View style={styles.dialog} accessibilityViewIsModal>
-        <MetalTexture opacity={0.78} />
-        <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }} testID="attention-consent">
+        <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ paddingVertical: 4 }} showsVerticalScrollIndicator={false} testID="attention-consent">
+          <MetalPanel tone="blue" compact testID="attention-metal-panel">
           <View style={styles.titleRow}>
             <Heading size={20} style={{ flex: 1 }}>{infoOpen ? (es ? "Información" : "Privacy info") : (es ? "Tu privacidad" : "Your privacy")}</Heading>
             <Pressable testID="attention-info-button" accessibilityRole="button" accessibilityLabel={infoOpen ? (es ? "Volver" : "Back") : (es ? "Más información" : "More information")}
@@ -71,6 +72,7 @@ export function AttentionConsent({ visible, saving, error, onChoose, onClose }: 
             {error ? <Body style={{ color: colors.onError }}>{error}</Body> : null}
             <Button testID="attention-consent-close" compact variant="ghost" label={es ? "Decidir después" : "Decide later"} disabled={saving} onPress={onClose} />
           </>}
+          </MetalPanel>
         </ScrollView>
       </View>
     </View>
@@ -84,8 +86,8 @@ const styles = StyleSheet.create({
   topRight: { top: -1, right: -1, borderLeftWidth: 0, borderBottomWidth: 0 },
   bottomLeft: { bottom: -1, left: -1, borderRightWidth: 0, borderTopWidth: 0 },
   bottomRight: { bottom: -1, right: -1, borderLeftWidth: 0, borderTopWidth: 0 },
-  scrim: { flex: 1, backgroundColor: colors.scrim, alignItems: "center", justifyContent: "center", padding: spacing.lg },
-  dialog: { width: "100%", maxWidth: 480, maxHeight: "90%", backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: 6, overflow: "hidden" },
+  scrim: { flex: 1, backgroundColor: colors.scrim, alignItems: "center", justifyContent: "center", padding: spacing.sm },
+  dialog: { width: "100%", maxWidth: 480, maxHeight: "90%", flexShrink: 1, backgroundColor: "transparent" },
   titleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   infoButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
 });
