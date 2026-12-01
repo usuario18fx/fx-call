@@ -126,6 +126,21 @@ export function InvitePanel({ roomId, invites, onDone }: { roomId: string; invit
   const [hours, setHours] = useState("48");
   const [created, setCreated] = useState<{ url: string; name: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [editId, setEditId] = useState<string | null>(null);
+  const [editMinutes, setEditMinutes] = useState("15");
+  const [expiryBusy, setExpiryBusy] = useState(false);
+  const saveExpiry = async (id: string) => {
+    const minutes = Number(editMinutes);
+    if (!Number.isInteger(minutes) || minutes < 1 || minutes > 525600) return toast("Enter valid minutes (1–525600)", "error");
+    setExpiryBusy(true);
+    try {
+      await api(`/rooms/${roomId}/invites/${id}/expiry`, { body: { expires_at: new Date(Date.now() + minutes * 60000).toISOString() } });
+      setEditId(null);
+      onDone();
+      toast("Invitation expiration updated", "success");
+    } catch (e: any) { toast(e.message, "error"); }
+    finally { setExpiryBusy(false); }
+  };
 
   const create = async () => {
     setBusy(true);
@@ -188,6 +203,15 @@ export function InvitePanel({ roomId, invites, onDone }: { roomId: string; invit
           <Label>
             {i.max_uses ? `${i.uses}/${i.max_uses} used` : `${i.uses} used · unlimited`} · {i.expires_at ? `expires ${new Date(i.expires_at).toLocaleString()}` : "never expires"} · {i.require_approval ? "approval required" : "auto-admit"}
           </Label>
+          {!i.revoked ? <Button compact label="Edit expiry" variant="secondary" icon="clock" onPress={() => { setEditId(i.id); setEditMinutes("15"); }} /> : null}
+          {!i.revoked && editId === i.id ? (
+            <View style={{ gap: spacing.sm }}>
+              <ChipRow options={[{ key: "5", label: "5 min" }, { key: "15", label: "15 min" }, { key: "60", label: "1 hour" }]} value={editMinutes} onChange={setEditMinutes} testPrefix="invite-edit-expiry" />
+              <Field label="Expires in (minutes)" value={editMinutes} onChangeText={(t) => setEditMinutes(t.replace(/\D/g, "").slice(0, 6))} keyboardType="number-pad" />
+              <Button label="Save expiry" loading={expiryBusy} onPress={() => saveExpiry(i.id)} />
+              <Button compact label="Cancel" variant="ghost" onPress={() => setEditId(null)} />
+            </View>
+          ) : null}
           {!i.revoked ? <Button testID={`invite-revoke-${i.id}`} compact label="Revoke" variant="ghost" icon="ban" onPress={() => revoke(i.id)} /> : null}
         </Card>
       ))}
