@@ -8,7 +8,7 @@ import { api, saveParticipantKey } from "@/src/api";
 import { PublicStudio, type StudioStart } from "@/src/components/PublicStudio";
 import { PrivateRoomOverview } from "@/src/components/RoomExperience";
 import { Screen } from "@/src/components/Screen";
-import { Badge, Body, Button, Card, Heading, Icon, Label, Loading, useToast } from "@/src/components/ui";
+import { Badge, Body, Button, Card, Heading, Icon, Label, Loading, MetalTexture, useToast } from "@/src/components/ui";
 import { ChipRow, EventRow, Invite, InvitePanel, InviteLinkDialog, type CreatedInvite, Participant, ParticipantRow, SecEvent, Settings, SettingsPanel } from "@/src/components/host-panels";
 import { deviceInfo } from "@/src/device";
 import { EVENT_LABEL } from "@/src/privacy/labels";
@@ -169,6 +169,7 @@ export default function HostDashboard() {
       <Modal visible={managementOpen} transparent animationType="fade" onRequestClose={() => activeInviteResult ? setInviteResult(null) : setManagementOpen(false)}>
         <View style={styles.modalBg}>
           {activeInviteResult ? <View style={styles.invitePopup}><ScrollView style={{ flexGrow: 0 }} keyboardShouldPersistTaps="handled"><InviteLinkDialog invite={activeInviteResult} onClose={() => setInviteResult(null)} /></ScrollView></View> : <View style={styles.managementModal} testID="host-management-sheet">
+            <MetalTexture opacity={0.72} />
             <View style={styles.managementHeader}><Heading size={18}>Administración</Heading><Button testID="close-host-management" label={fxT("Cerrar")} compact variant="ghost" icon="x" onPress={() => setManagementOpen(false)} /></View>
             <ChipRow options={TABS} value={tab} onChange={setTab} testPrefix="dashboard-tab" />
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}>{renderPanel(tab)}</ScrollView>
@@ -196,7 +197,7 @@ const styles = StyleSheet.create({
   empty: { alignItems: "center", gap: spacing.md, paddingVertical: spacing.xxl },
   blockRow: { flexDirection: "row", alignItems: "center", padding: spacing.md, gap: spacing.md },
   invitePopup: { width: "100%", maxWidth: 460, maxHeight: "90%", flexShrink: 1 },
-  managementModal: { width: "100%", maxWidth: 760, maxHeight: "90%", flex: 1, backgroundColor: colors.studioBg, borderWidth: 1, borderColor: colors.studioStroke, borderRadius: 12, overflow: "hidden" },
+  managementModal: { width: "100%", maxWidth: 760, maxHeight: "90%", flex: 1, backgroundColor: colors.studioBg, borderWidth: 1, borderColor: colors.studioStroke, borderRadius: 6, overflow: "hidden" },
   managementHeader: { padding: spacing.lg, flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.md },
   modalBg: { flex: 1, backgroundColor: colors.scrim, alignItems: "center", justifyContent: "center", padding: spacing.xl },
   modal: { width: "100%", maxWidth: 420, gap: spacing.md },
