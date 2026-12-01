@@ -8,7 +8,8 @@ import { Alert, Modal, Platform, Pressable, StyleSheet, View, useWindowDimension
 
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { api } from "@/src/api";
-import { useAuth, type User } from "@/src/auth";
+import { useAuth, type User, type PrivateProfileInfo } from "@/src/auth";
+import { FxProfileInfo, emptyPrivateInfo } from "@/src/components/FxProfileInfo";
 import { CrownField, CrownSubmit, MetalPanel } from "@/src/components/CrownAuthShell";
 import { useRoomNavigation } from "@/src/components/RoomNavigation";
 import { loginDestination } from "@/src/authNavigation";
@@ -36,6 +37,7 @@ export default function Account() {
   const [welcome, setWelcome] = useState(params.welcome === "1" || user?.profile_completed === false);
   const [username, setUsername] = useState(user?.username || "");
   const [bio, setBio] = useState(user?.bio || "");
+  const [privateInfo, setPrivateInfo] = useState<PrivateProfileInfo>(() => user?.private_info ?? emptyPrivateInfo());
   const [confirmProfile, setConfirmProfile] = useState(false);
   const [profilePassword, setProfilePassword] = useState("");
   const [savingProfile, setSavingProfile] = useState(false);
@@ -81,8 +83,8 @@ export default function Account() {
     if (!profilePassword) return setProfileError(fxT("Introduce tu contraseña para guardar los cambios."));
     profileLock.current = true; setSavingProfile(true);
     try {
-      const updated = await api<User>("/auth/me", { method: "PATCH", body: { display_name: name.trim(), username: username.trim() || null, bio, current_password: profilePassword } });
-      setUser(updated); setUsername(updated.username || ""); setBio(updated.bio || ""); setProfilePassword(""); setConfirmProfile(false); setWelcome(false);
+      const updated = await api<User>("/auth/me", { method: "PATCH", body: { display_name: name.trim(), username: username.trim() || null, bio, private_info: privateInfo, current_password: profilePassword } });
+      setUser(updated); setUsername(updated.username || ""); setBio(updated.bio || ""); setPrivateInfo(updated.private_info ?? emptyPrivateInfo()); setProfilePassword(""); setConfirmProfile(false); setWelcome(false);
       toast(fxT("Perfil guardado. Contraseña confirmada."), "success");
     } catch (e: any) {
       setProfileError(e.message || "No se pudo guardar el perfil.");
@@ -160,6 +162,7 @@ export default function Account() {
           <CrownField testID="profile-email-input" label={fxT("Email verificado")} value={user?.email || ""} editable={false} />
           <Body style={{ color: colors.muted, fontSize: 12 }}>{fxT("El email es tu vía de recuperación. No se cambia desde este formulario.")}</Body>
           <CrownField testID="profile-bio-input" label={fxT("Sobre ti · opcional")} value={bio} onChangeText={setBio} multiline maxLength={240} />
+          <FxProfileInfo value={privateInfo} onChange={setPrivateInfo} />
           <Button testID="profile-save-button" label={fxT("Guardar cambios")} variant="secondary" icon="shield-check" onPress={() => { setProfileError(null); setProfilePassword(""); setConfirmProfile(true); }} />
           <Body style={{ color: colors.muted, fontSize: 12 }}>{fxT("Te pediremos tu contraseña antes de guardar. Nunca se guarda dentro de tu perfil.")}</Body>
         </MetalPanel>
