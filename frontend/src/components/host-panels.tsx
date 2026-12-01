@@ -1,3 +1,4 @@
+import { fxT, useFxLanguage } from '@/src/fxLanguage';
 import * as Clipboard from "expo-clipboard";
 import React, { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -22,16 +23,16 @@ export type Invite = { id: string; name: string; token_hint: string; require_app
 export type Settings = Record<"notify_host" | "warn_participant" | "restrict_video_on_capture" | "auto_remove_on_capture" | "block_rejoin_after_removal" | "watermark" | "capture_protection", boolean>;
 
 /** Horizontal chip row — chrome, never wraps. */
-export function ChipRow<T extends string>({ options, value, onChange, testPrefix, tone = "default" }: { tone?: "default" | "studio"; options: { key: T; label: string }[]; value: T; onChange: (v: T) => void; testPrefix: string }) {
-  const accent = tone === "studio" ? colors.studioAccent : colors.brandPrimary;
+export function ChipRow<T extends string>({ options, value, onChange, testPrefix }: { tone?: "default" | "studio"; options: { key: T; label: string }[]; value: T; onChange: (v: T) => void; testPrefix: string }) {
+  const accent = colors.authHighlight;
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ height: 56, flexGrow: 0 }} contentContainerStyle={{ gap: spacing.sm, alignItems: "center", paddingHorizontal: 2 }}>
       {options.map((o) => {
         const on = o.key === value;
         return (
-          <Pressable key={o.key} testID={`${testPrefix}-${o.key}`} onPress={() => onChange(o.key)}
-            style={[styles.chip, { backgroundColor: on ? accent : tone === "studio" ? colors.studioSurface : colors.surfaceTertiary, borderColor: on ? accent : colors.border, opacity: on ? interaction.enabled : interaction.inactive }]}>
-            <Text style={[styles.chipText, { color: on ? tone === "studio" ? colors.studioBg : colors.onBrandPrimary : colors.onSurface }]}>{o.label}</Text>
+          <Pressable key={o.key} testID={`${testPrefix}-${o.key}`} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange(o.key)}
+            style={[styles.chip, { backgroundColor: on ? "#15374C" : "#101C26", borderColor: on ? accent : colors.authMetal, opacity: on ? interaction.enabled : 0.85 }]}>
+            <Text style={[styles.chipText, { color: on ? colors.authText : colors.authSoftText }]}>{o.label}</Text>
           </Pressable>
         );
       })}
@@ -128,6 +129,7 @@ const USES = [{ key: "1", label: "One-time" }, { key: "5", label: "5 uses" }, { 
 const EXPIRY = [{ key: "15m", label: "15 min" }, { key: "1h", label: "1 hour" }, { key: "1d", label: "1 day" }, { key: "1w", label: "1 week" }, { key: "custom", label: "Custom" }, { key: "never", label: "Never" }] as const;
 
 export function InvitePanel({ roomId, invites, onDone, roomKind = "private", initialExpiry = "1h", initialApproval = true }: { roomId: string; invites: Invite[]; onDone: () => void; roomKind?: "private" | "public"; initialExpiry?: string; initialApproval?: boolean }) {
+  useFxLanguage();
   const toast = useToast();
   const [name, setName] = useState("");
   const [approval, setApproval] = useState(initialApproval);
@@ -189,7 +191,7 @@ export function InvitePanel({ roomId, invites, onDone, roomKind = "private", ini
           </View>
         ) : null}
       </Card>
-      <Label>Invitations</Label>
+      <Label>{fxT("Invitations")}</Label>
       {invites.length === 0 ? <Body style={{ color: colors.muted }}>No invitations yet.</Body> : null}
       {invites.map((i) => (
         <Card key={i.id} style={{ gap: spacing.sm, padding: spacing.md }} testID={`invite-row-${i.id}`}>
@@ -257,8 +259,8 @@ export function SettingsPanel({ roomId, settings, onDone, roomKind = "private" }
 }
 
 const styles = StyleSheet.create({
-  chip: { height: 36, paddingHorizontal: spacing.lg, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", borderWidth: 1, flexShrink: 0 },
-  chipText: { fontFamily: fonts.text, fontSize: 13, letterSpacing: 0.6 },
+  chip: { height: 36, paddingHorizontal: spacing.lg, borderRadius: 6, alignItems: "center", justifyContent: "center", borderWidth: 1, flexShrink: 0 },
+  chipText: { fontFamily: fonts.display, fontSize: 13, letterSpacing: 0.6 },
   rowTop: { flexDirection: "row", alignItems: "center", gap: spacing.md },
   rowBetween: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md },
   badges: { flexDirection: "row", flexWrap: "wrap", gap: spacing.xs },

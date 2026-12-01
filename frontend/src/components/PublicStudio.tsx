@@ -1,3 +1,4 @@
+import { fxT, useFxLanguage } from '@/src/fxLanguage';
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { useFocusEffect } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
@@ -21,10 +22,11 @@ function StudioControl({ icon, label, selected, disabled, onPress, testID }: {
 }
 
 /** Local camera preview only; no LiveKit connection is opened by this panel. */
-export function PublicStudio({ mode = "public", title, connectedCount = 0, waitingCount = 0, configured, canEnter, active = true, creating = false, busy = false, initialCamera = false, initialMicrophone = false, onEnter, onManage, onInvites }: {
-  mode?: "public" | "direct"; title: string; connectedCount?: number; waitingCount?: number; configured: boolean; canEnter: boolean; active?: boolean; creating?: boolean; busy?: boolean; initialCamera?: boolean; initialMicrophone?: boolean;
+export function PublicStudio({ mode = "public", title, description, connectedCount = 0, waitingCount = 0, configured, canEnter, active = true, creating = false, busy = false, initialCamera = false, initialMicrophone = false, onEnter, onManage, onInvites }: {
+  mode?: "public" | "direct"; title: string; description?: React.ReactNode; connectedCount?: number; waitingCount?: number; configured: boolean; canEnter: boolean; active?: boolean; creating?: boolean; busy?: boolean; initialCamera?: boolean; initialMicrophone?: boolean;
   onEnter: (start: StudioStart) => void; onManage?: (tab: "people" | "waiting" | "settings") => void; onInvites?: () => void;
 }) {
+  useFxLanguage();
   const direct = mode === "direct";
   const [panelWidth, setPanelWidth] = useState(0);
   const wide = panelWidth >= 900;
@@ -69,44 +71,44 @@ export function PublicStudio({ mode = "public", title, connectedCount = 0, waiti
     onEnter(start);
   };
   return <View style={experienceStyles.section} testID="public-studio" onLayout={(event) => setPanelWidth(event.nativeEvent.layout.width)}>
-    <ExperienceBrand kind={direct ? "private" : "public"} capacity={direct ? 2 : 25} />
+    <ExperienceBrand kind={direct ? "private" : "public"} capacity={direct ? 2 : 25} description={description} />
     <View style={{ flexDirection: wide ? "row" : "column", gap: spacing.lg, alignItems: "flex-start" }}>
       <View style={[styles.main, { flex: wide ? 1.65 : undefined }]}>
-        <View style={styles.stageHeading}><Heading size={18}>Camera stage</Heading><Label color={colors.studioMuted}>CAM / {facing === "front" ? "FRONT" : "BACK"} · LOCAL</Label></View>
+        <View style={styles.stageHeading}><Heading size={18}>{fxT("Camera stage")}</Heading><Label color={colors.studioMuted}>CAM / {facing === "front" ? "FRONT" : "BACK"} · LOCAL</Label></View>
         <LinearGradient colors={[colors.studioBg, colors.studioGlow, colors.studioBg]} style={[styles.stage, { aspectRatio: portrait ? 9 / 16 : 16 / 9, maxWidth: portrait ? 300 : undefined, alignSelf: "center" }]}>
-          {cameraOn ? <CameraView key={facing} style={StyleSheet.absoluteFill} facing={facing} mirror={facing === "front"} onCameraReady={() => setCameraReady(true)} onMountError={() => { setCameraOn(false); setCameraReady(false); setError("No se pudo iniciar la cámara. Comprueba que no esté ocupada por otra aplicación."); }} /> : <View style={styles.cameraPlaceholder}><View style={styles.cameraRing}><Icon name="video" size={44} color={colors.studioMuted} /></View><Label color={colors.studioMuted}>Tu cámara está apagada</Label></View>}
-          <View pointerEvents="none" style={styles.stageBadges}><Badge label={cameraOn && cameraReady ? "Cámara encendida" : cameraOn ? "Abriendo cámara" : "Cámara apagada"} tone="neutral" /><Badge label="Solo tú · preview" icon="eye" tone="neutral" /></View>
+          {cameraOn ? <CameraView key={facing} style={StyleSheet.absoluteFill} facing={facing} mirror={facing === "front"} onCameraReady={() => setCameraReady(true)} onMountError={() => { setCameraOn(false); setCameraReady(false); setError("No se pudo iniciar la cámara. Comprueba que no esté ocupada por otra aplicación."); }} /> : <View style={styles.cameraPlaceholder}><View style={styles.cameraRing}><Icon name="video" size={44} color={colors.studioMuted} /></View><Label color={colors.studioMuted}>{fxT("Tu cámara está apagada")}</Label></View>}
+          <View pointerEvents="none" style={styles.stageBadges}><Badge label={cameraOn && cameraReady ? fxT("Cámara encendida") : cameraOn ? fxT("Abriendo cámara") : fxT("Cámara apagada")} tone="neutral" /><Badge label={fxT("Solo tú · preview")} icon="eye" tone="neutral" /></View>
           <View pointerEvents="none" style={styles.stageFooter}><Label color={colors.onSurfaceSecondary}>{facing === "front" ? "FRONT CAMERA" : "BACK CAMERA"}</Label><Label color={colors.studioAccent}>SIN EMITIR</Label></View>
         </LinearGradient>
         <View style={styles.controlBar}>
           <StudioControl testID="studio-camera" label={cameraOn ? "Apagar cam" : "Activar cam"} icon={cameraOn ? "video" : "video-off"} selected={cameraOn} disabled={asking} onPress={() => { void toggleCamera(); }} />
           <StudioControl testID="studio-mic" label={micOn ? "Mic al entrar" : "Entrar sin mic"} icon={micOn ? "mic" : "mic-off"} selected={micOn} onPress={() => setMicOn((value) => !value)} />
-          <StudioControl testID="studio-flip" label="Girar" icon="switch-camera" disabled={!cameraOn} onPress={() => { setCameraReady(false); setFacing((value) => value === "front" ? "back" : "front"); }} />
-          <StudioControl testID="studio-stop" label="Detener" icon="square" onPress={() => { setCameraOn(false); setCameraReady(false); setMicOn(false); }} />
+          <StudioControl testID="studio-flip" label={fxT("Girar")} icon="switch-camera" disabled={!cameraOn} onPress={() => { setCameraReady(false); setFacing((value) => value === "front" ? "back" : "front"); }} />
+          <StudioControl testID="studio-stop" label={fxT("Detener")} icon="square" onPress={() => { setCameraOn(false); setCameraReady(false); setMicOn(false); }} />
         </View>
         <View style={styles.formatRow}><Label color={colors.studioMuted}>FORMATO DE PREVIEW</Label><Button testID="studio-format" compact variant="secondary" label={portrait ? "9:16 · vertical" : "16:9 · horizontal"} icon="smartphone" onPress={() => setPortrait((value) => !value)} /></View>
-        <Body style={styles.note}>La vista previa usa tu cámara local con permiso. No graba ni envía video a la sala. El micrófono se activa únicamente al entrar si lo seleccionas.</Body>
+        <Body style={styles.note}>{fxT("La vista previa usa tu cámara local con permiso. No graba ni envía video a la sala. El micrófono se activa únicamente al entrar si lo seleccionas.")}</Body>
         {error ? <Body style={{ color: colors.onError }} accessibilityLiveRegion="polite">{error}</Body> : null}
       </View>
       <View style={[styles.sidebar, { flex: wide ? 1 : undefined }]}>
         <View style={experienceStyles.card}>
-          <Label color={colors.studioAccent}>{direct ? "VIDEOCALL 1 A 1 / CONFIGURACIÓN" : "PUBLIC SESSION / CONFIGURACIÓN"}</Label>
-          <Label color={colors.studioMuted}>TÍTULO DE LA SALA</Label><Heading size={22} style={{ textTransform: "none", letterSpacing: 0.4 }}>{title || "FX CALL · Sesión pública"}</Heading>
-          <Label color={colors.studioMuted}>VISIBILIDAD</Label><Body>{direct ? "Privada por invitación · tú y una persona" : "Pública por enlace · reunión de hasta 25 personas"}</Body>
-          <View style={styles.stats}><View style={styles.stat}><Label color={colors.studioMuted}>EN SALA</Label><Heading size={28}>{connectedCount}</Heading><Label color={colors.studioMuted}>Participantes conectados*</Label></View><View style={styles.stat}><Label color={colors.studioMuted}>MI ESTADO AQUÍ</Label><Heading size={20}>Preview</Heading><Label color={colors.studioMuted}>Sin conexión multimedia</Label></View></View>
-          <Body style={styles.note}>*Última sincronización del servidor. Esta pantalla no es una retransmisión externa ni inicia una emisión automáticamente.</Body>
+          <Label color={colors.studioAccent}>{direct ? fxT("VIDEOCALL 1 A 1 / CONFIGURACIÓN") : fxT("PUBLIC SESSION / CONFIGURACIÓN")}</Label>
+          <Label color={colors.studioMuted}>{fxT("TÍTULO DE LA SALA")}</Label><Heading size={22} style={{ textTransform: "none", letterSpacing: 0.4 }}>{title || fxT("FX CALL · Sesión pública")}</Heading>
+          <Label color={colors.studioMuted}>{fxT("VISIBILIDAD")}</Label><Body>{direct ? fxT("Privada por invitación · tú y una persona") : fxT("Pública por enlace · reunión de hasta 25 personas")}</Body>
+          <View style={styles.stats}><View style={styles.stat}><Label color={colors.studioMuted}>{fxT("EN SALA")}</Label><Heading size={28}>{connectedCount}</Heading><Label color={colors.studioMuted}>{fxT("Participantes conectados*")}</Label></View><View style={styles.stat}><Label color={colors.studioMuted}>{fxT("MI ESTADO AQUÍ")}</Label><Heading size={20}>{fxT("Preview")}</Heading><Label color={colors.studioMuted}>{fxT("Sin conexión multimedia")}</Label></View></View>
+          <Body style={styles.note}>{fxT("*Última sincronización del servidor. Esta pantalla no es una retransmisión externa ni inicia una emisión automáticamente.")}</Body>
         </View>
         {onManage ? <View style={experienceStyles.card}>
-          <Label color={colors.studioMuted}>AUDIENCIA Y MODERACIÓN</Label>
-          <Button testID="studio-audience" label="Administrar participantes" icon="users" variant="secondary" onPress={() => onManage("people")} />
+          <Label color={colors.studioMuted}>{fxT("AUDIENCIA Y MODERACIÓN")}</Label>
+          <Button testID="studio-audience" label={fxT("Administrar participantes")} icon="users" variant="secondary" onPress={() => onManage("people")} />
           <Button testID="studio-waiting" label={`Solicitudes de acceso · ${waitingCount}`} icon="user-check" variant="secondary" onPress={() => onManage("waiting")} />
-          <Button testID="studio-privacy" label="Privacidad y seguridad" icon="shield" variant="secondary" onPress={() => onManage("settings")} />
-          <Body style={styles.note}>Chat y selección de quién recibe tu cámara están disponibles dentro de la llamada.</Body>
+          <Button testID="studio-privacy" label={fxT("Privacidad y seguridad")} icon="shield" variant="secondary" onPress={() => onManage("settings")} />
+          <Body style={styles.note}>{fxT("Chat y selección de quién recibe tu cámara están disponibles dentro de la llamada.")}</Body>
         </View> : null}
         <View style={[experienceStyles.card, { borderColor: configured ? colors.studioStroke : colors.warning }]}>
-          <Body style={styles.note}>{!active ? "Esta sala ha finalizado." : creating ? "Primero se creará la sala. La vista previa no se publica." : !configured ? "El servicio LiveKit no está configurado. Puedes preparar la cámara, pero no entrar a la sesión todavía." : "Al entrar se abrirá la llamada real de FX CALL. No se comparte pantalla ni se publica fuera de esta sala."}</Body>
-          <Button testID="studio-enter" variant="studio" label={busy ? "Creando sala…" : creating ? direct ? "Crear sala 1 a 1 e invitar" : "Crear estudio público" : !configured ? "Video no configurado" : direct ? "Entrar a sala 1 a 1" : "Entrar a sala pública"} icon={direct ? "video" : "radio"} loading={busy} disabled={!active || !canEnter || (!creating && !configured) || asking || (cameraOn && !cameraReady)} onPress={enter} />
-          {onInvites ? <Button testID="studio-invite" label="Invitar por enlace" icon="link" variant="secondary" onPress={onInvites} disabled={!active} /> : null}
+          <Body style={styles.note}>{!active ? fxT("Esta sala ha finalizado.") : creating ? fxT("Primero se creará la sala. La vista previa no se publica.") : !configured ? fxT("El servicio LiveKit no está configurado. Puedes preparar la cámara, pero no entrar a la sesión todavía.") : fxT("Al entrar se abrirá la llamada real de FX CALL. No se comparte pantalla ni se publica fuera de esta sala.")}</Body>
+          <Button testID="studio-enter" variant="studio" label={busy ? fxT("Creando sala…") : creating ? direct ? fxT("Crear sala 1 a 1 e invitar") : fxT("Crear estudio público") : !configured ? fxT("Video no configurado") : direct ? fxT("Entrar a sala 1 a 1") : fxT("Entrar a sala pública")} icon={direct ? "video" : "radio"} loading={busy} disabled={!active || !canEnter || (!creating && !configured) || asking || (cameraOn && !cameraReady)} onPress={enter} />
+          {onInvites ? <Button testID="studio-invite" label={fxT("Invitar por enlace")} icon="link" variant="secondary" onPress={onInvites} disabled={!active} /> : null}
         </View>
       </View>
     </View>

@@ -21,12 +21,12 @@ type Props = {
 };
 
 /** Full-bleed dark screen with a sticky, safe-area aware header and a centered max-width column for web. */
-export function Screen({ title, back, right, children, scroll = true, maxWidth = 1100, bottomPad, contentStyle, refreshControl, testID }: Props) {
+export function Screen({ title, back, right, children, scroll = true, maxWidth = 760, bottomPad, contentStyle, refreshControl, testID }: Props) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const header = title || back || right ? (
     <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
-      <View style={[styles.headerInner, { maxWidth }]}>
+      <View style={[styles.headerInner, { maxWidth: Math.min(maxWidth, 760) }]}>
         {back ? (
           <Pressable testID="header-back-button" accessibilityLabel="Back" onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))} style={styles.back} hitSlop={8}>
             <Icon name="chevron-left" size={24} color={colors.onSurfaceSecondary} />
@@ -38,7 +38,7 @@ export function Screen({ title, back, right, children, scroll = true, maxWidth =
     </View>
   ) : null;
   const pad = bottomPad ?? insets.bottom + spacing.xl;
-  const inner = <View style={[styles.content, { maxWidth }, contentStyle]}>{children}</View>;
+  const inner = <View style={[styles.content, { maxWidth: Math.min(maxWidth, 760) }, contentStyle]}>{children}</View>;
   return (
     <View style={styles.root} testID={testID}>
       {header}
@@ -63,5 +63,5 @@ const styles = StyleSheet.create({
   header: { backgroundColor: colors.surface, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.divider, paddingBottom: spacing.md, paddingHorizontal: spacing.lg },
   headerInner: { width: "100%", alignSelf: "center", flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 44 },
   back: { width: 44, height: 44, alignItems: "center", justifyContent: "center", marginLeft: -spacing.sm },
-  content: { width: "100%", alignSelf: "center", paddingHorizontal: spacing.lg, gap: spacing.lg },
+  content: { width: "100%", alignSelf: "center", paddingHorizontal: spacing.lg, gap: 16 },
 });

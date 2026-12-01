@@ -1,3 +1,4 @@
+import { fxT, useFxLanguage } from '@/src/fxLanguage';
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useRef, useState } from "react";
 import { Text } from "react-native";
@@ -9,6 +10,7 @@ import { CrownAuthShell, CrownField, CrownSubmit, crownAuthStyles as styles } fr
 import { Button, useToast } from "@/src/components/ui";
 
 export default function Verify() {
+  useFxLanguage();
   const params = useLocalSearchParams<{ email?: string; next?: string }>();
   const { verifyEmail } = useAuth();
   const router = useRouter();
@@ -39,7 +41,7 @@ export default function Verify() {
     finally { locked.current = false; setBusy(false); }
   };
   return <CrownAuthShell charge={emailCharge(email)} title="Verifica tu email" subtitle="El código confirma que el correo es tuyo. Caduca en 15 minutos.">
-    <CrownField testID="verify-email-input" label="Username o email" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} editable={!busy} />
+    <CrownField testID="verify-email-input" label={fxT("Username o email")} value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} editable={!busy} />
     <CrownField testID="verify-code-input" label="Código de verificación" value={code} onChangeText={(value) => setCode(value.replace(/\D/g, "").slice(0, 6))} maxLength={6} keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" placeholder="123456" editable={!busy} onSubmitEditing={() => { void submit(); }} />
     {error ? <Text testID="verify-error" accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
     <CrownSubmit testID="verify-submit-button" label="Verificar y continuar" busyLabel="Verificando…" icon="badge-check" busy={busy} onPress={submit} />

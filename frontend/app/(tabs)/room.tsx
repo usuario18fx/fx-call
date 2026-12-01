@@ -1,3 +1,4 @@
+import { fxT, useFxLanguage } from '@/src/fxLanguage';
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import React, { useRef, useState } from "react";
@@ -16,6 +17,7 @@ import { Body, Button, ErrorText, Heading, Label, useToast } from "@/src/compone
 import { colors, spacing } from "@/src/theme";
 
 export default function Room() {
+  useFxLanguage();
   const { mode, setMenuOpen } = useRoomNavigation();
   const { user } = useAuth();
   const router = useRouter();
@@ -54,24 +56,23 @@ export default function Room() {
   };
   return <Screen testID="room-screen">
     <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.md }}>
-      <View style={{ flex: 1, gap: spacing.xs }}><Heading size={26}>ROOM</Heading><Label>{mode === "direct" ? "VIDEOCALL / 1 A 1" : mode === "public" ? "PÚBLICA / ESPERA" : "MULTIMEDIA"}</Label></View>
-      <Button testID="room-options-button" label="Opciones" icon="chevron-down" compact variant="secondary" onPress={() => setMenuOpen(true)} />
+      <View style={{ flex: 1, gap: spacing.xs }}><Heading size={26}>ROOM</Heading><Label>{mode === "direct" ? fxT("VIDEOCALL / 1 A 1") : mode === "public" ? fxT("PÚBLICA / ESPERA") : "MULTIMEDIA"}</Label></View>
+      <Button testID="room-options-button" label={fxT("Opciones")} icon="chevron-down" compact variant="secondary" onPress={() => setMenuOpen(true)} />
     </View>
     {mode === "direct" ? <>
-      <Body style={{ color: colors.muted }}>Prepara tu cámara antes de invitar a una persona. Mantén pulsado ROOM para cambiar de espacio; también puedes usar Opciones.</Body>
-      <PublicStudio mode="direct" title="FX CALL · Videollamada 1 a 1" creating configured={false} canEnter={!!user && !busy} busy={busy} onEnter={(start) => { if (!busy) { startPreference.current = start; setNameError(null); setNameOpen(true); } }} />
+      <PublicStudio mode="direct" description={<Body style={{ color: colors.muted }}>{fxT("Prepara tu cámara antes de invitar a una persona. Mantén pulsado ROOM para cambiar de espacio; también puedes usar Opciones.")}</Body>} title={fxT("FX CALL · Videollamada 1 a 1")} creating configured={false} canEnter={!!user && !busy} busy={busy} onEnter={(start) => { if (!busy) { startPreference.current = start; setNameError(null); setNameOpen(true); } }} />
     </> : mode === "public" ? <PublicWaitingList /> : <MultimediaSection />}
     <Modal visible={nameOpen} transparent animationType="fade" onRequestClose={() => { if (!busy) setNameOpen(false); }}>
       <View style={{ flex: 1, backgroundColor: colors.scrim }}>
         <KeyboardAwareScrollView bottomOffset={28} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: "center", padding: spacing.lg }}>
           <View style={{ width: "100%", maxWidth: 500, alignSelf: "center" }}>
             <MetalPanel testID="room-name-modal">
-              <Heading size={22}>Dale nombre a tu sala</Heading>
-              <Body>Una videollamada privada para ti y una persona. Después podrás crear la invitación.</Body>
-              <CrownField testID="direct-room-title" label="Nombre de la sala" value={roomTitle} onChangeText={setRoomTitle} maxLength={80} editable={!busy} onSubmitEditing={() => { void createDirect(startPreference.current); }} />
+              <Heading size={22}>{fxT("Dale nombre a tu sala")}</Heading>
+              <Body>{fxT("Una videollamada privada para ti y una persona. Después podrás crear la invitación.")}</Body>
+              <CrownField testID="direct-room-title" label={fxT("Nombre de la sala")} value={roomTitle} onChangeText={setRoomTitle} maxLength={80} editable={!busy} onSubmitEditing={() => { void createDirect(startPreference.current); }} />
               {nameError ? <ErrorText>{nameError}</ErrorText> : null}
-              <CrownSubmit testID="direct-room-confirm" busy={busy} label="Crear e invitar" busyLabel="Creando…" icon="video" onPress={() => { void createDirect(startPreference.current); }} />
-              <Button testID="direct-room-cancel" label="Cancelar" variant="ghost" disabled={busy} onPress={() => setNameOpen(false)} />
+              <CrownSubmit testID="direct-room-confirm" busy={busy} label={fxT("Crear e invitar")} busyLabel={fxT("Creando…")} icon="video" onPress={() => { void createDirect(startPreference.current); }} />
+              <Button testID="direct-room-cancel" label={fxT("Cancelar")} variant="ghost" disabled={busy} onPress={() => setNameOpen(false)} />
             </MetalPanel>
           </View>
         </KeyboardAwareScrollView>

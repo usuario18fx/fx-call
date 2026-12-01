@@ -1,3 +1,4 @@
+import { fxT, useFxLanguage } from '@/src/fxLanguage';
 import React, { useState } from "react";
 import { View } from "react-native";
 
@@ -7,9 +8,10 @@ import { colors, spacing } from "@/src/theme";
 
 /** Navigation destination only. Never fabricates uploads, users, expiry or shared media. */
 export function MultimediaSection() {
+  useFxLanguage();
   const [tab, setTab] = useState<"videos" | "albums" | "images">("albums");
   return <View testID="multimedia-section" style={{ gap: spacing.lg }}>
-    <View style={{ gap: spacing.sm }}><Heading size={24}>Multimedia</Heading><Badge label="En preparación · sin conexión a biblioteca" icon="info" tone="neutral" /></View>
+    <View style={{ gap: spacing.sm }}><Heading size={24}>{fxT("Multimedia")}</Heading><Badge label="En preparación · sin conexión a biblioteca" icon="info" tone="neutral" /></View>
     <Body style={{ color: colors.muted }}>Tu espacio para compartir videos, imágenes y álbumes entre usuarios.</Body>
     <ChipRow options={[{ key: "videos", label: "Videos" }, { key: "albums", label: "Álbumes" }, { key: "images", label: "Imágenes" }]} value={tab} onChange={setTab} testPrefix="multimedia-filter" tone="studio" />
     <Card style={{ gap: spacing.lg, borderColor: colors.studioStroke }} testID="multimedia-not-connected">

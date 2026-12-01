@@ -1,3 +1,4 @@
+import { fxT, useFxLanguage } from '@/src/fxLanguage';
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
@@ -22,6 +23,7 @@ type Dashboard = {
 type Tab = "people" | "waiting" | "alerts" | "invites" | "settings";
 
 export default function HostDashboard() {
+  useFxLanguage();
   const { id, startCam, startMic, panel } = useLocalSearchParams<{ id: string; startCam?: string; startMic?: string; panel?: string }>();
   const router = useRouter();
   const toast = useToast();
@@ -53,10 +55,10 @@ export default function HostDashboard() {
   if (q.isLoading) return <Loading label="Loading security dashboard" />;
   if (q.isError || !q.data)
     return (
-      <Screen back title="Dashboard">
+      <Screen back title={fxT("Dashboard")}>
         <Card style={{ gap: spacing.md }}>
           <Body>Connection to security server interrupted.</Body>
-          <Button testID="dashboard-retry-button" label="Retry" variant="secondary" onPress={() => q.refetch()} />
+          <Button testID="dashboard-retry-button" label={fxT("Retry")} variant="secondary" onPress={() => q.refetch()} />
         </Card>
       </Screen>
     );
@@ -82,8 +84,8 @@ export default function HostDashboard() {
     { key: "people" as Tab, label: `Participants · ${people.length}` },
     { key: "waiting" as Tab, label: `Waiting · ${waiting.length}` },
     { key: "alerts" as Tab, label: `Alerts · ${alerts}` },
-    { key: "invites" as Tab, label: "Invitations" },
-    { key: "settings" as Tab, label: "Settings" },
+    { key: "invites" as Tab, label: fxT("Invitations") },
+    { key: "settings" as Tab, label: fxT("Settings") },
   ];
 
   const renderPanel = (t: Tab) => {
@@ -126,7 +128,7 @@ export default function HostDashboard() {
   const enterCall = (start: StudioStart) => router.push({ pathname: "/call/[id]", params: { id, startCam: start.camera ? "on" : "off", startMic: start.microphone ? "on" : "off" } });
 
   return (
-    <Screen back title={d.room.title} testID="host-dashboard" maxWidth={1200}>
+    <Screen back title={d.room.title} testID="host-dashboard" maxWidth={760}>
       {d.room.kind === "public" ? (
         <PublicStudio title={d.room.title} connectedCount={people.filter((person) => person.in_call).length} waitingCount={waiting.length}
           configured={d.video_configured} canEnter={keyReady} active={active} initialCamera={startCam === "on"} initialMicrophone={startMic === "on"} onEnter={enterCall}
@@ -153,7 +155,7 @@ export default function HostDashboard() {
       <Modal visible={managementOpen} transparent animationType="fade" onRequestClose={() => setManagementOpen(false)}>
         <View style={styles.modalBg}>
           <View style={styles.managementModal} testID="host-management-sheet">
-            <View style={styles.managementHeader}><Heading size={18}>Administración</Heading><Button testID="close-host-management" label="Cerrar" compact variant="ghost" icon="x" onPress={() => setManagementOpen(false)} /></View>
+            <View style={styles.managementHeader}><Heading size={18}>Administración</Heading><Button testID="close-host-management" label={fxT("Cerrar")} compact variant="ghost" icon="x" onPress={() => setManagementOpen(false)} /></View>
             <ChipRow options={TABS} value={tab} onChange={setTab} testPrefix="dashboard-tab" />
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}>{renderPanel(tab)}</ScrollView>
           </View>
@@ -179,7 +181,7 @@ const styles = StyleSheet.create({
   controls: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   empty: { alignItems: "center", gap: spacing.md, paddingVertical: spacing.xxl },
   blockRow: { flexDirection: "row", alignItems: "center", padding: spacing.md, gap: spacing.md },
-  managementModal: { width: "100%", maxWidth: 900, maxHeight: "90%", flex: 1, backgroundColor: colors.studioBg, borderWidth: 1, borderColor: colors.studioStroke, borderRadius: 12, overflow: "hidden" },
+  managementModal: { width: "100%", maxWidth: 760, maxHeight: "90%", flex: 1, backgroundColor: colors.studioBg, borderWidth: 1, borderColor: colors.studioStroke, borderRadius: 12, overflow: "hidden" },
   managementHeader: { padding: spacing.lg, flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.md },
   modalBg: { flex: 1, backgroundColor: colors.scrim, alignItems: "center", justifyContent: "center", padding: spacing.xl },
   modal: { width: "100%", maxWidth: 420, gap: spacing.md },

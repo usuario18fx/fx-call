@@ -1,3 +1,4 @@
+import { fxT, useFxLanguage } from '@/src/fxLanguage';
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -88,6 +89,7 @@ export default function CallScreen() {
 }
 
 function ActiveCallScreen() {
+  useFxLanguage();
   const { id, startCam, startMic } = useLocalSearchParams<{ id: string; startCam?: string; startMic?: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -282,7 +284,7 @@ function ActiveCallScreen() {
           <View style={styles.center} testID="call-unavailable">
             <Icon name="video-off" size={36} color={colors.muted} />
             <Body style={{ textAlign: "center", maxWidth: 420 }}>{!me.data?.video_configured ? "The video service is not configured yet." : call.error}</Body>
-            {call.status === "error" ? <Button testID="call-retry-button" label="Retry" variant="secondary" onPress={call.retry} /> : null}
+            {call.status === "error" ? <Button testID="call-retry-button" label={fxT("Retry")} variant="secondary" onPress={call.retry} /> : null}
           </View>
         ) : layout === "gallery" || n <= 1 ? (
           <View style={styles.grid}>
@@ -371,7 +373,7 @@ function ActiveCallScreen() {
               </View>)}
               {!(roster.data ?? []).some((row) => row.id !== p.id) ? <Label>Aún no hay otros participantes.</Label> : null}
             </ScrollView>
-            <Button testID="camera-audience-close" label="Cerrar" variant="ghost" onPress={() => setAudienceOpen(false)} />
+            <Button testID="camera-audience-close" label={fxT("Cerrar")} variant="ghost" onPress={() => setAudienceOpen(false)} />
           </View>
         </View>
       </Modal>

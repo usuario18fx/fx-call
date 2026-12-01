@@ -1,3 +1,4 @@
+import { fxT, useFxLanguage } from '@/src/fxLanguage';
 import { LinearGradient } from "expo-linear-gradient";
 import React from "react";
 import { StyleSheet, View } from "react-native";
@@ -9,6 +10,7 @@ import { colors, fonts, radius, spacing } from "@/src/theme";
 export function WaitingRoomPreview({ title, count, preview = false, hostName, children, kind = "private" }: {
   title: string; count?: number; preview?: boolean; hostName?: string; children?: React.ReactNode; kind?: "private" | "public";
 }) {
+  useFxLanguage();
   return <LinearGradient colors={[colors.studioSurface, colors.studioGlow, colors.studioBg]} style={styles.lobby} testID="branded-waiting-room">
     <View style={[styles.corner, styles.topLeft]} />
     <View style={[styles.corner, styles.topRight]} />
@@ -20,7 +22,7 @@ export function WaitingRoomPreview({ title, count, preview = false, hostName, ch
     </View>
     <View style={styles.lobbyCenter}>
       <Label color={colors.studioMuted}>FX CALL · SALA DE ESPERA</Label>
-      <Heading size={30} style={styles.lobbyTitle}>{title || "Reunión privada"}</Heading>
+      <Heading size={30} style={styles.lobbyTitle}>{title || fxT("Reunión privada")}</Heading>
       <Body style={styles.lobbyDescription}>{hostName ? `Tu solicitud está en la lista. ${hostName} te dejará entrar cuando te admita.` : preview ? "Así verán tus invitados la sala mientras esperan a ser admitidos." : "Revisa a tus invitados antes de admitirlos en la reunión."}</Body>
       {count !== undefined ? <View style={styles.waitStatus}><View style={styles.dot} /><Body style={styles.waitText}>{count === 0 ? "Sin solicitudes pendientes" : `${count} ${count === 1 ? "persona esperando aprobación" : "personas esperando aprobación"}`}</Body></View> : <Badge label={preview ? "Vista previa · aún no se ha creado" : "Solicitud pendiente"} icon="hourglass" tone="brand" />}
       {children}
@@ -28,12 +30,18 @@ export function WaitingRoomPreview({ title, count, preview = false, hostName, ch
   </LinearGradient>;
 }
 
-export function ExperienceBrand({ kind, capacity = 25 }: { kind: "private" | "public"; capacity?: number }) {
+export function ExperienceBrand({ kind, capacity = 25, description }: { kind: "private" | "public"; capacity?: number; description?: React.ReactNode }) {
+  useFxLanguage();
   return <View style={styles.brand}>
     <View style={styles.brandIcon}><Icon name={kind === "public" ? "radio" : "shield-check"} size={24} color={colors.studioAccent} /></View>
-    <View style={{ flex: 1, gap: spacing.xs }}>
+    <View style={{ flex: 1, minWidth: 0, gap: spacing.xs }}>
       <Label color={colors.studioMuted}>FX CALL / {kind === "public" ? "NOVA STUDIO" : "PRIVATE ACCESS"}</Label>
-      <Heading size={18}>{kind === "public" ? "Estudio público" : capacity === 2 ? "Videollamada 1 a 1" : "Tu sala privada"}</Heading>
+      <Heading size={18}>{kind === "public" ? "Estudio público" : capacity === 2 ? fxT("Videollamada 1 a 1") : "Tu sala privada"}</Heading>
+      {description ? (
+        <View style={styles.brandDescription}>
+          {description}
+        </View>
+      ) : null}
     </View>
     <Badge label={kind === "public" ? "Por enlace" : capacity === 2 ? "1 a 1" : "Hasta 25"} tone="neutral" />
   </View>;
@@ -81,9 +89,21 @@ export const experienceStyles = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
+  brandDescription: {
+    marginTop: 6,
+    width: "100%",
+    maxWidth: 760,
+  },
   ...experienceStyles,
   brand: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: spacing.md, backgroundColor: colors.studioSurface, padding: spacing.lg, borderWidth: 1, borderColor: colors.studioStroke, borderRadius: radius.md },
-  brandIcon: { width: 44, height: 44, borderWidth: 1, borderColor: colors.studioStroke, backgroundColor: colors.studioGlow, borderRadius: radius.sm, alignItems: "center", justifyContent: "center" },
+  brandIcon: {
+    width: 44,
+    height: 44,
+    backgroundColor: "transparent",
+    borderWidth: 0,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   lobby: { minHeight: 310, borderWidth: 1, borderColor: colors.studioStroke, borderRadius: radius.md, padding: spacing.xl, gap: spacing.md, overflow: "hidden", width: "100%" },
   lobbyHead: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: spacing.md },
   lobbyCenter: { alignItems: "center", gap: spacing.md, paddingVertical: spacing.lg },

@@ -1,3 +1,4 @@
+import { fxT, useFxLanguage } from '@/src/fxLanguage';
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import React from "react";
@@ -13,6 +14,7 @@ type PublicRoom = { id: string; title: string; kind?: string; status: string };
 
 /** Requests are fetched and moderated using the existing host-authorized endpoints. */
 export function PublicWaitingRoom({ room }: { room: PublicRoom }) {
+  useFxLanguage();
   const router = useRouter();
   const { user } = useAuth();
   const q = useQuery({ queryKey: ["dashboard", room.id], queryFn: () => api<{ participants: Participant[]; room: { status: string; locked: boolean } }>(`/rooms/${room.id}/dashboard`), enabled: !!user, refetchInterval: 5000 });
@@ -21,8 +23,8 @@ export function PublicWaitingRoom({ room }: { room: PublicRoom }) {
     <Heading size={18}>{room.title}</Heading>
     {q.isLoading ? <Body>Actualizando lista de espera…</Body> : q.isError || !q.data ? <>
       <Body>No se pudo cargar esta lista.</Body>
-      <Button testID={`public-waiting-retry-${room.id}`} label="Reintentar" compact variant="secondary" onPress={() => { void q.refetch(); }} />
-    </> : q.data.room.status !== "active" ? <Body>Esta sala ha finalizado.</Body> : <>
+      <Button testID={`public-waiting-retry-${room.id}`} label={fxT("Reintentar")} compact variant="secondary" onPress={() => { void q.refetch(); }} />
+    </> : q.data.room.status !== "active" ? <Body>{fxT("Esta sala ha finalizado.")}</Body> : <>
       {q.data.room.locked ? <Body style={{ color: colors.onWarning }}>Sala bloqueada. Desbloquéala desde administración antes de admitir.</Body> : null}
       {!waiting.length ? <Body style={{ color: colors.muted }}>Sin solicitudes pendientes.</Body> : waiting.map((person) => <ParticipantRow key={person.id} p={person} roomId={room.id} waiting onDone={() => { void q.refetch(); }} />)}
     </>}
@@ -31,6 +33,7 @@ export function PublicWaitingRoom({ room }: { room: PublicRoom }) {
 }
 
 export function PublicWaitingList() {
+  useFxLanguage();
   const { user } = useAuth();
   const router = useRouter();
   const rooms = useQuery({ queryKey: ["rooms"], queryFn: () => api<PublicRoom[]>("/rooms"), enabled: !!user, refetchInterval: 15000 });
@@ -40,7 +43,7 @@ export function PublicWaitingList() {
     <Body style={{ color: colors.muted }}>Acceso directo a las solicitudes de tus salas públicas. No entra a la llamada ni activa tu cámara.</Body>
     {rooms.isLoading ? <Body>Cargando tus salas públicas…</Body> : rooms.isError ? <Card style={{ gap: spacing.md }}>
       <Body>No se pudieron sincronizar las salas.</Body>
-      <Button testID="public-rooms-retry" label="Reintentar" variant="secondary" onPress={() => { void rooms.refetch(); }} />
+      <Button testID="public-rooms-retry" label={fxT("Reintentar")} variant="secondary" onPress={() => { void rooms.refetch(); }} />
     </Card> : !publicRooms.length ? <Card style={{ gap: spacing.md }} testID="public-waiting-empty">
       <Icon name="users" size={32} color={colors.muted} />
       <Heading size={18}>Sin salas públicas abiertas</Heading>

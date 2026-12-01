@@ -1,6 +1,7 @@
 import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
 import { Lucide } from "@react-native-vector-icons/lucide";
-import React, { createContext, useCallback, useContext, useRef, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator, Pressable, Switch as NativeSwitch, StyleProp, StyleSheet, Text, TextInput, TextInputProps, TextProps, TextStyle, View, ViewStyle,
 } from "react-native";
@@ -13,6 +14,10 @@ export const Icon = Lucide;
 export type IconName = React.ComponentProps<typeof Lucide>["name"];
 
 export const LOGO = require("../../assets/images/logo.png");
+    const METAL_ART = require("../../assets/images/auth-plaque.jpg");
+    const FX_SWITCH_OFF = require("../../assets/images/fx-switch-off.png");
+    const FX_SWITCH_ON = require("../../assets/images/fx-switch-on.png");
+    const FX_SWITCH_THUMB = require("../../assets/images/fx-switch-thumb.png");
 
 export function Logo({ size = 96 }: { size?: number }) {
   return <Image testID="fx-logo" source={LOGO} style={{ width: size, height: size }} contentFit="contain" accessibilityLabel="FX CALL crown logo" />;
@@ -50,11 +55,11 @@ export function Button({ label, onPress, variant = "primary", icon, loading, dis
   const scale = useSharedValue(1);
   const anim = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   const palette = {
-    primary: { bg: colors.brandPrimary, fg: colors.onBrandPrimary, border: colors.brandPrimary },
-    studio: { bg: colors.studioAccent, fg: colors.studioBg, border: colors.studioAccent },
-    secondary: { bg: colors.surfaceSecondary, fg: colors.onSurfaceSecondary, border: colors.borderStrong },
-    danger: { bg: colors.error, fg: colors.onError, border: colors.error },
-    ghost: { bg: "transparent", fg: colors.onSurface, border: colors.borderStrong },
+    primary: { bg: "#102A40", fg: "#E7E6E0", border: "#527E95" },
+    studio: { bg: "#0B263B", fg: "#D2E7F0", border: "#47778D" },
+    secondary: { bg: "#1C242C", fg: "#E7E6E0", border: "#526575" },
+    danger: { bg: "#651E25", fg: colors.onError, border: "#A13D45" },
+    ghost: { bg: "#111C24", fg: colors.onSurface, border: "#465B69" },
   }[variant];
   const off = disabled || loading;
   return (
@@ -69,7 +74,11 @@ export function Button({ label, onPress, variant = "primary", icon, loading, dis
         onPressOut={() => (scale.value = withTiming(1, { duration: 140 }))}
         style={[s.btn, compact && s.btnCompact, { backgroundColor: palette.bg, borderColor: palette.border, opacity: off ? interaction.disabled : 1 }]}
       >
-        {loading ? <ActivityIndicator color={palette.fg} /> : icon ? <Icon name={icon} size={compact ? 16 : 18} color={palette.fg} /> : null}
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+              <LinearGradient colors={[variant === "danger" ? "#91353D" : variant === "secondary" ? "#333E49" : "#224357", palette.bg, variant === "danger" ? "#381117" : "#050C12"]} style={StyleSheet.absoluteFill} />
+              <View style={s.metalInset} />
+            </View>
+            {loading ? <ActivityIndicator color={palette.fg} /> : icon ? <Icon name={icon} size={compact ? 16 : 18} color={palette.fg} /> : null}
         <Text style={[s.btnText, { color: palette.fg }, compact && { fontSize: 13 }]}>{label}</Text>
       </Pressable>
     </Animated.View>
@@ -87,9 +96,9 @@ export function IconButton({ icon, onPress, testID, tone = "default", size = 52,
     <Pressable testID={testID} accessibilityLabel={label} accessibilityRole="button"
       accessibilityState={{ disabled, ...(active === undefined ? {} : { selected: active }) }} disabled={disabled} onPress={onPress}
       style={({ pressed }) => [{
-        width: size, height: size, borderRadius: size / 2, backgroundColor: bg,
+        width: size, height: size, borderRadius: 6, backgroundColor: bg,
         opacity: disabled ? interaction.disabled : dimmed ? interaction.inactive : interaction.enabled,
-        borderWidth: dimmed ? 1 : 0, borderColor: colors.border,
+        borderWidth: 1, borderColor: dimmed ? colors.border : colors.authMetal,
         alignItems: "center", justifyContent: "center",
         transform: [{ scale: pressed ? 0.94 : 1 }],
       }]}>
@@ -100,9 +109,19 @@ export function IconButton({ icon, onPress, testID, tone = "default", size = 52,
 
 /** Off is still interactive; disabled is a distinct, lower-opacity state. */
 export function Switch({ value, disabled, style, ...props }: React.ComponentProps<typeof NativeSwitch>) {
-  return <NativeSwitch {...props} value={value} disabled={disabled}
-    style={[{ opacity: disabled ? interaction.disabled : value ? interaction.enabled : interaction.inactive }, style]} />;
-}
+      const position = useSharedValue(value ? 24 : 0);
+      useEffect(() => { position.value = withTiming(value ? 24 : 0, { duration: 300 }); }, [value, position]);
+      const thumbStyle = useAnimatedStyle(() => ({ transform: [{ translateX: position.value }] }));
+      return <View testID="fx-metal-switch" style={[{ width: 46, height: 44, justifyContent: "center", opacity: disabled ? interaction.disabled : 1 }, style]}>
+        <View pointerEvents="none" style={{ width: 46, height: 20 }}>
+          <Image source={value ? FX_SWITCH_ON : FX_SWITCH_OFF} contentFit="fill" style={StyleSheet.absoluteFill} accessible={false} />
+          <Animated.View style={[{ position: "absolute", width: 22, height: 25, bottom: 0, left: 0 }, thumbStyle]}>
+            <Image source={FX_SWITCH_THUMB} contentFit="fill" style={StyleSheet.absoluteFill} accessible={false} />
+          </Animated.View>
+        </View>
+        <NativeSwitch {...props} value={value} disabled={disabled} style={[StyleSheet.absoluteFill, { width: 46, height: 44, opacity: 0.01 }]} />
+      </View>;
+    }
 
 export function Field({ label, error, testID, style, ...rest }: TextInputProps & { label: string; error?: string | null; testID: string }) {
   const [focus, setFocus] = useState(false);
@@ -123,19 +142,22 @@ export function Field({ label, error, testID, style, ...rest }: TextInputProps &
 }
 
 export function Card({ children, style, testID }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; testID?: string }) {
-  return <View testID={testID} style={[s.card, style]}>{children}</View>;
+  return <View testID={testID} style={[s.card, style]}>
+        <Image source={METAL_ART} contentFit="fill" pointerEvents="none" accessible={false} style={[StyleSheet.absoluteFill, { opacity: 0.20, borderRadius: 6 }]} />
+        {children}
+      </View>;
 }
 
 export function Badge({ label, tone = "neutral", icon, testID }: { label: string; tone?: "neutral" | "success" | "warning" | "error" | "brand"; icon?: IconName; testID?: string }) {
   const p = {
-    neutral: [colors.surfaceTertiary, colors.onSurfaceTertiary],
+    neutral: ["#172631", colors.authSoftText],
     success: [colors.success, colors.onSuccess],
     warning: [colors.warning, colors.onWarning],
     error: [colors.error, colors.onError],
     brand: [colors.brandTertiary, colors.onBrandTertiary],
   }[tone];
   return (
-    <View testID={testID} style={[s.badge, { backgroundColor: p[0] }]}>
+    <View testID={testID} style={[s.badge, { backgroundColor: p[0], borderColor: p[1] + "66" }]}>
       {icon ? <Icon name={icon} size={12} color={p[1]} /> : null}
       <Text style={[s.badgeText, { color: p[1] }]}>{label}</Text>
     </View>
@@ -196,14 +218,15 @@ export const useToast = () => useContext(ToastCtx);
 export const s = StyleSheet.create({
   label: { fontFamily: fonts.text, fontSize: 11, letterSpacing: 1.6, textTransform: "uppercase" },
   body: { fontFamily: fonts.text, fontSize: 14, color: colors.onSurface, lineHeight: 20 },
-  btn: { minHeight: 50, borderRadius: radius.pill, paddingHorizontal: spacing.xl, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, borderWidth: 1 },
+  metalInset: { position: "absolute", top: 3, bottom: 3, left: 3, right: 3, borderWidth: 1, borderColor: "#8EA6B244", borderRadius: 3 },
+  btn: { minHeight: 50, overflow: "hidden", borderRadius: 6, paddingHorizontal: spacing.xl, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, borderWidth: 1 },
   btnCompact: { minHeight: 40, paddingHorizontal: spacing.lg },
-  btnText: { fontFamily: fonts.text, fontSize: 14, fontWeight: "600", letterSpacing: 1.2, textTransform: "uppercase" },
-  input: { minHeight: 50, borderRadius: radius.md, borderWidth: 1, backgroundColor: colors.surfaceTertiary, color: colors.onSurfaceSecondary, paddingHorizontal: spacing.lg, fontFamily: fonts.text, fontSize: 15 },
+  btnText: { fontFamily: fonts.display, fontSize: 14, fontWeight: "600", letterSpacing: 1.2, textTransform: "uppercase" },
+  input: { minHeight: 50, borderRadius: radius.md, borderWidth: 1, backgroundColor: "rgba(4,24,38,0.78)", color: colors.authText, paddingHorizontal: spacing.lg, fontFamily: fonts.text, fontSize: 15 },
   error: { fontFamily: fonts.text, fontSize: 13, color: colors.onError },
-  card: { backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg, padding: spacing.lg, borderWidth: 1, borderColor: colors.border },
-  badge: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: spacing.sm, height: 24, borderRadius: radius.pill, alignSelf: "flex-start", flexShrink: 0 },
-  badgeText: { fontFamily: fonts.text, fontSize: 11, fontWeight: "600", letterSpacing: 0.8, textTransform: "uppercase" },
+  card: { backgroundColor: "#09151F", borderRadius: 6, padding: spacing.lg, borderWidth: 1, borderColor: colors.authMetal },
+  badge: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: spacing.sm, minHeight: 24, borderWidth: 1, borderRadius: 5, alignSelf: "flex-start", flexShrink: 0 },
+  badgeText: { fontFamily: fonts.display, fontSize: 11, fontWeight: "600", letterSpacing: 0.8, textTransform: "uppercase" },
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: spacing.xl, backgroundColor: colors.surface },
   toastWrap: { position: "absolute", left: spacing.lg, right: spacing.lg, alignItems: "center", gap: spacing.sm },
   toast: { maxWidth: 520, width: "100%", paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderRadius: radius.md },

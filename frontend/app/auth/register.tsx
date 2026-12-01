@@ -1,3 +1,4 @@
+import { fxT, useFxLanguage } from '@/src/fxLanguage';
 import { Link, useLocalSearchParams, useRouter } from "expo-router";
 import React, { useRef, useState } from "react";
 import { Pressable, Text } from "react-native";
@@ -7,6 +8,7 @@ import { emailCharge, emailForRegistration, isEmail, validUsername } from "@/src
 import { CrownAuthShell, CrownField, CrownSubmit, crownAuthStyles as styles } from "@/src/components/CrownAuthShell";
 
 export default function Register() {
+  useFxLanguage();
   const { register } = useAuth();
   const router = useRouter();
   const params = useLocalSearchParams<{ email?: string; next?: string }>();
@@ -36,13 +38,13 @@ export default function Register() {
       setBusy(false);
     }
   };
-  return <CrownAuthShell charge={emailCharge(email)} title="Crear cuenta" subtitle="Empieza con lo esencial. Después podrás completar tu perfil.">
-    <CrownField testID="register-name-input" label="Username · opcional" value={username} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false} maxLength={24} autoComplete="username-new" placeholder="Como quieres que te encuentren" editable={!busy} />
-    <CrownField testID="register-email-input" label="Email · obligatorio" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" placeholder="tu@correo.com" editable={!busy} />
-    <CrownField testID="register-password-input" label="Contraseña · 10 caracteres o más" value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" textContentType="newPassword" editable={!busy} returnKeyType="go" onSubmitEditing={() => { void submit(); }} />
+  return <CrownAuthShell charge={emailCharge(email)} title={fxT("Crear cuenta")} subtitle={fxT("Empieza con lo esencial. Después podrás completar tu perfil.")}>
+    <CrownField testID="register-name-input" label={fxT("Username · opcional")} value={username} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false} maxLength={24} autoComplete="username-new" placeholder={fxT("Como quieres que te encuentren")} editable={!busy} />
+    <CrownField testID="register-email-input" label={fxT("Email · obligatorio")} value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" placeholder={fxT("tu@correo.com")} editable={!busy} />
+    <CrownField testID="register-password-input" label={fxT("Contraseña · 10 caracteres o más")} value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" textContentType="newPassword" editable={!busy} returnKeyType="go" onSubmitEditing={() => { void submit(); }} />
     <Text style={styles.helper}>Solo una contraseña. Al guardar tu perfil la volverás a introducir para confirmar que la recuerdas. La luz de la corona solo indica el formato del email; todavía debes verificarlo.</Text>
     {error ? <Text testID="register-error" accessibilityRole="alert" style={styles.error}>{error}</Text> : null}
-    <CrownSubmit testID="register-submit-button" label="Crear cuenta" busyLabel="Creando…" icon="user-plus" busy={busy} onPress={submit} />
-    <Link href={{ pathname: "/auth/login", params: { email: email.trim(), next: params.next || "" } }} asChild><Pressable testID="go-login-link" disabled={busy} style={styles.link} onPress={() => setPassword("")}><Text style={styles.linkText}>Ya tengo cuenta · Iniciar sesión</Text></Pressable></Link>
+    <CrownSubmit testID="register-submit-button" label={fxT("Crear cuenta")} busyLabel={fxT("Creando…")} icon="user-plus" busy={busy} onPress={submit} />
+    <Link href={{ pathname: "/auth/login", params: { email: email.trim(), next: params.next || "" } }} asChild><Pressable testID="go-login-link" disabled={busy} style={styles.link} onPress={() => setPassword("")}><Text style={styles.linkText}>{fxT("Ya tengo cuenta · Iniciar sesión")}</Text></Pressable></Link>
   </CrownAuthShell>;
 }

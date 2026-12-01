@@ -1,5 +1,7 @@
+import { fxT, useFxLanguage } from '@/src/fxLanguage';
 import { Tabs, useRouter } from "expo-router";
 import React from "react";
+import { MetalPanel } from "@/src/components/CrownAuthShell";
 import { Modal, Platform, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -9,6 +11,7 @@ import { colors, fonts, interaction, radius, spacing } from "@/src/theme";
 
 // Classic tabs on every platform: native iOS tabs don't expose the same long-press contract.
 function RoomTabs() {
+  useFxLanguage();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { setMode, menuOpen, setMenuOpen } = useRoomNavigation();
@@ -18,13 +21,15 @@ function RoomTabs() {
     router.navigate("/(tabs)/room");
   };
   return <>
-    <Tabs initialRouteName="room" screenOptions={{
+    <Tabs screenOptions={{
       headerShown: false,
-      tabBarActiveTintColor: colors.onSurfaceSecondary,
+      tabBarActiveTintColor: colors.authText,
+      tabBarActiveBackgroundColor: "#102D42",
+      tabBarInactiveBackgroundColor: "#0D1922",
       tabBarInactiveTintColor: colors.muted,
-      tabBarStyle: { backgroundColor: colors.surfaceTertiary, borderTopColor: colors.border, ...(Platform.OS === "web" ? { height: 64 } : {}) },
-      tabBarItemStyle: { alignSelf: "center" },
-      tabBarLabelStyle: { fontFamily: fonts.text, fontSize: 11, letterSpacing: 1, textTransform: "uppercase" },
+      tabBarStyle: { backgroundColor: "#0B151E", borderTopColor: colors.authMetal, ...(Platform.OS === "web" ? { height: 64 } : {}) },
+      tabBarItemStyle: { alignSelf: "center", borderRadius: 6, borderWidth: 1, borderColor: "#31586A", marginHorizontal: 3 },
+      tabBarLabelStyle: { fontFamily: fonts.display, fontSize: 11, letterSpacing: 1, textTransform: "uppercase" },
     }}>
       <Tabs.Screen name="room" listeners={{ tabPress: () => { setMode("direct"); setMenuOpen(false); }, tabLongPress: () => setMenuOpen(true) }} options={{ title: "ROOM", tabBarButtonTestID: "tab-room", tabBarAccessibilityLabel: "ROOM. Mantén pulsado para Pública y Multimedia", tabBarIcon: ({ color, focused }) => <View style={{ opacity: focused ? interaction.enabled : interaction.inactive }}><Icon name="video" size={22} color={color} /></View> }} />
       <Tabs.Screen name="meetings" options={{ title: "MEETING", tabBarButtonTestID: "tab-meetings", tabBarIcon: ({ color, focused }) => <View style={{ opacity: focused ? interaction.enabled : interaction.inactive }}><Icon name="calendar" size={22} color={color} /></View> }} />
@@ -34,11 +39,13 @@ function RoomTabs() {
       <View style={styles.overlay}>
         <Pressable accessibilityRole="button" accessibilityLabel="Cerrar opciones de ROOM" onPress={() => setMenuOpen(false)} style={StyleSheet.absoluteFill} />
         <View accessibilityViewIsModal style={[styles.sheet, { marginBottom: Math.max(insets.bottom, spacing.lg) }]} testID="room-mode-menu">
-          <View style={styles.heading}><Heading size={22}>ROOM</Heading><Button testID="close-room-menu" label="Cerrar" compact variant="ghost" icon="x" onPress={() => setMenuOpen(false)} /></View>
-          <Body style={{ color: colors.muted }}>Elige tu espacio</Body>
-          <Button testID="room-mode-direct" label="Videollamada 1 a 1" icon="video" variant="secondary" onPress={() => select("direct")} />
-          <Button testID="room-mode-public" label="Pública · lista de espera" icon="users" variant="secondary" onPress={() => select("public")} />
-          <Button testID="room-mode-multimedia" label="Multimedia" icon="images" variant="secondary" onPress={() => select("multimedia")} />
+          <MetalPanel tone="gray">
+          <View style={styles.heading}><Heading size={22}>ROOM</Heading><Button testID="close-room-menu" label={fxT("Cerrar")} compact variant="ghost" icon="x" onPress={() => setMenuOpen(false)} /></View>
+          <Body style={{ color: colors.muted }}>{fxT("Elige tu espacio")}</Body>
+          <Button testID="room-mode-direct" label={fxT("Videollamada 1 a 1")} icon="video" variant="secondary" onPress={() => select("direct")} />
+          <Button testID="room-mode-public" label={fxT("Pública · lista de espera")} icon="users" variant="secondary" onPress={() => select("public")} />
+          <Button testID="room-mode-multimedia" label={fxT("Multimedia")} icon="images" variant="secondary" onPress={() => select("multimedia")} />
+          </MetalPanel>
         </View>
       </View>
     </Modal>
@@ -49,8 +56,75 @@ export default function TabsLayout() {
   return <RoomNavigationProvider><RoomTabs /></RoomNavigationProvider>;
 }
 
+
+const getRoomOptionToneStyle = (tone?: "violet" | "teal" | "amber") => {
+  switch (tone) {
+    case "violet":
+      return styles.roomOptionViolet;
+    case "teal":
+      return styles.roomOptionTeal;
+    case "amber":
+      return styles.roomOptionAmber;
+    default:
+      return null;
+  }
+};
+
+const getRoomOptionTextStyle = (tone?: "violet" | "teal" | "amber") => {
+  switch (tone) {
+    case "violet":
+      return styles.roomOptionTextViolet;
+    case "teal":
+      return styles.roomOptionTextTeal;
+    case "amber":
+      return styles.roomOptionTextAmber;
+    default:
+      return null;
+  }
+};
+
 const styles = StyleSheet.create({
+  closeOnlyXButton: {
+    minWidth: 58,
+    width: 58,
+    paddingHorizontal: 0,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  closeOnlyXText: {
+    color: "#9F3A32",
+    fontSize: 28,
+    lineHeight: 28,
+    fontWeight: "700",
+    letterSpacing: 0.4,
+  },
+  roomOptionViolet: {
+    borderColor: "rgba(153, 92, 255, 0.65)",
+    backgroundColor: "rgba(52, 14, 84, 0.58)",
+  },
+  roomOptionTeal: {
+    borderColor: "rgba(67, 208, 190, 0.65)",
+    backgroundColor: "rgba(9, 73, 72, 0.58)",
+  },
+  roomOptionAmber: {
+    borderColor: "rgba(212, 158, 70, 0.65)",
+    backgroundColor: "rgba(84, 52, 10, 0.58)",
+  },
+  roomOptionTextViolet: {
+    color: "#F2E8FF",
+  },
+  roomOptionTextTeal: {
+    color: "#DFFCF8",
+  },
+  roomOptionTextAmber: {
+    color: "#FFF1D1",
+  },
+
   overlay: { flex: 1, justifyContent: "flex-end", alignItems: "center", backgroundColor: colors.scrim, paddingHorizontal: spacing.lg },
-  sheet: { width: "100%", maxWidth: 480, padding: spacing.lg, gap: spacing.md, backgroundColor: colors.surfaceSecondary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg },
+  sheet: { width: "100%", maxWidth: 480, backgroundColor: "transparent", borderRadius: 6 },
   heading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md },
 });
+
+export const unstable_settings = {
+  initialRouteName: "room",
+};

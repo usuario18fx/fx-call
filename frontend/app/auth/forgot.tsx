@@ -1,3 +1,4 @@
+import { fxT, useFxLanguage } from '@/src/fxLanguage';
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useRef, useState } from "react";
 import { Text } from "react-native";
@@ -8,6 +9,7 @@ import { CrownAuthShell, CrownField, CrownSubmit, crownAuthStyles as styles } fr
 import { Button, useToast } from "@/src/components/ui";
 
 export default function Forgot() {
+  useFxLanguage();
   const router = useRouter();
   const params = useLocalSearchParams<{ identity?: string }>();
   const toast = useToast();
@@ -50,7 +52,7 @@ export default function Forgot() {
   return <CrownAuthShell charge={emailCharge(identity)} title="Recuperar acceso" subtitle={subtitle}>
     <Text style={styles.helper}>{step === "identity" ? "1 · Identifica tu cuenta" : step === "code" ? "2 · Comprueba tu correo" : "3 · Elige tu contraseña"}</Text>
     {step === "identity" ? <>
-      <CrownField testID="forgot-email-input" label="Username o email" value={identity} onChangeText={setIdentity} autoCapitalize="none" autoCorrect={false} autoComplete="username" editable={!busy} onSubmitEditing={sendCode} />
+      <CrownField testID="forgot-email-input" label={fxT("Username o email")} value={identity} onChangeText={setIdentity} autoCapitalize="none" autoCorrect={false} autoComplete="username" editable={!busy} onSubmitEditing={sendCode} />
       <CrownSubmit testID="forgot-send-button" label="Enviar código" busyLabel="Enviando…" icon="mail" busy={busy} onPress={sendCode} />
     </> : step === "code" ? <>
       <CrownField testID="reset-code-input" label="Código del correo" value={code} onChangeText={(value) => setCode(value.replace(/\D/g, "").slice(0, 6))} keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" maxLength={6} editable={!busy} onSubmitEditing={verifyCode} />
@@ -58,7 +60,7 @@ export default function Forgot() {
       <Button testID="forgot-retry-button" compact label="Corregir username o email" variant="ghost" disabled={busy} onPress={() => { setStep("identity"); setCode(""); setToken(""); setPassword(""); setError(null); }} />
     </> : <>
       <CrownField testID="reset-password-input" label="Nueva contraseña · 10 caracteres o más" value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" textContentType="newPassword" editable={!busy} onSubmitEditing={reset} />
-      <CrownSubmit testID="reset-submit-button" label="Guardar contraseña" busyLabel="Guardando…" icon="key-round" busy={busy} onPress={reset} />
+      <CrownSubmit testID="reset-submit-button" label="Guardar contraseña" busyLabel={fxT("Guardando…")} icon="key-round" busy={busy} onPress={reset} />
       <Text style={styles.helper}>Se cerrarán todas las sesiones abiertas. Tu email completo nunca se muestra aquí.</Text>
     </>}
     {error ? <Text testID="forgot-error" accessibilityRole="alert" style={styles.error}>{error}</Text> : null}

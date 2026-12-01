@@ -28,6 +28,7 @@ function fixture(query = {}) {
     useState(initial) { const i = index++; if (!(i in state)) state[i] = initial; return [state[i], value => { state[i] = typeof value === 'function' ? value(state[i]) : value; }]; },
   };
   const mocks = {
+    '@/src/fxLanguage': { fxT: (value) => value, useFxLanguage: () => 'es' },
     react,
     'react-native': { Pressable: 'Pressable', RefreshControl: 'RefreshControl', View: 'View', StyleSheet: { create: value => value } },
     '@tanstack/react-query': { useQuery: () => rooms },
@@ -107,6 +108,33 @@ async function main() {
   assert(text(loading.byId('meeting-summary-private')).includes('Sincronizando'));
   const empty = fixture();
   assert(text(empty.byId('meeting-summary-waiting')).includes('0 pendientes'));
+  const navigation = fixture({
+    data: [
+      row('private', 'private', 'active', 2),
+      row('public', 'public', 'active', 0),
+      row('closed', 'private', 'ended', 0)
+    ]
+  });
+
+  navigation.press('meeting-go-private');
+  assert(navigation.byId('room-row-private'));
+  assert(!navigation.byId('room-row-public'));
+  assert(!navigation.byId('room-row-closed'));
+
+  navigation.press('meeting-go-public');
+  assert(navigation.byId('room-row-public'));
+  assert(!navigation.byId('room-row-private'));
+
+  navigation.press('meeting-go-waiting');
+  assert(navigation.byId('room-row-private'));
+  assert(!navigation.byId('room-row-public'));
+
+  navigation.press('room-row-private');
+  assert.equal(navigation.routes.at(-1).pathname, '/host/[id]');
+  assert.equal(navigation.routes.at(-1).params.panel, 'waiting');
+
+  console.log('PASS: private, public and waiting navigation');
+
   console.log('PASS: three minimal horizontal summaries, real counts/error states, menu-only panels, closing, retained draft, create/join/host routes.');
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });
