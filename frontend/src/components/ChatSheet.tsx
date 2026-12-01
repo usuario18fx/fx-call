@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { participantApi } from "@/src/api";
 import { feedback } from "@/src/feedback";
-import { Heading, Icon, Label } from "@/src/components/ui";
+import { Heading, Icon, Label, MetalTexture } from "@/src/components/ui";
 import { colors, fonts, radius, spacing } from "@/src/theme";
 
 export type ChatMessage = { id: string; participant_id: string; name: string; role: string; text: string; created_at: string };
@@ -40,6 +40,7 @@ export function ChatSheet({ visible, onClose, roomId, myId, messages, onSent }: 
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose} testID="chat-backdrop" />
       <KeyboardAvoidingView behavior="translate-with-padding" style={[styles.sheet, { paddingBottom: insets.bottom + spacing.md }]}>
+        <MetalTexture opacity={0.78} />
         <View style={styles.header}>
           <Heading size={18}>Private chat</Heading>
           <Pressable testID="chat-close-button" onPress={onClose} hitSlop={12} style={styles.close}>
@@ -77,6 +78,7 @@ export function ChatSheet({ visible, onClose, roomId, myId, messages, onSent }: 
             returnKeyType="send"
           />
           <Pressable testID="chat-send-button" onPress={send} style={styles.send} accessibilityLabel="Send message">
+            <MetalTexture opacity={0.40} radius={24} />
             <Icon name="send-horizontal" size={20} color={colors.onBrandPrimary} />
           </Pressable>
         </View>
