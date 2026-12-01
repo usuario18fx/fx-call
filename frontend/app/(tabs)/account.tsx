@@ -2,15 +2,15 @@ import { fxT, useFxLanguage } from '@/src/fxLanguage';
 import { FxLanguageSettings } from '@/src/components/FxLanguageSettings';
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useRef, useState } from "react";
-import { Alert, Modal, Platform, Pressable, StyleSheet, View } from "react-native";
+import { Alert, Modal, Platform, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { api } from "@/src/api";
 import { useAuth, type User } from "@/src/auth";
 import { CrownField, CrownSubmit, MetalPanel } from "@/src/components/CrownAuthShell";
-import { ChipRow } from "@/src/components/host-panels";
 import { useRoomNavigation } from "@/src/components/RoomNavigation";
 import { loginDestination } from "@/src/authNavigation";
 import { validUsername } from "@/src/authIdentity";
@@ -26,11 +26,13 @@ type Session = { id: string; platform: string; os: string; device_name: string; 
 
 // fx-account-organized-v3
 export default function Account() {
-  useFxLanguage();
+  const language = useFxLanguage();
   const { user, setUser, refreshUser, logout } = useAuth();
   const router = useRouter();
   const params = useLocalSearchParams<{ welcome?: string; next?: string }>();
   const { setMode } = useRoomNavigation();
+  const { width } = useWindowDimensions();
+  const narrowHeader = width < 440;
   const [section, setSection] = useState<"profile" | "preferences" | "security" | "sessions" | "privacy">("profile");
   const [welcome, setWelcome] = useState(params.welcome === "1" || user?.profile_completed === false);
   const [username, setUsername] = useState(user?.username || "");
@@ -107,43 +109,56 @@ export default function Account() {
   };
 
   return (
-    <Screen title="ACCOUNT"
-      right={
-        <Pressable
-          testID="account-sign-out"
-          accessibilityRole="button"
-          accessibilityLabel={fxT("Cerrar sesión")}
-          onPress={() => confirmSessionExit(false, () => {
-            void run(() => signOut(false));
-          })}
-          style={({ pressed }) => ({
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 7,
-            minHeight: 44,
-            paddingHorizontal: 10,
-            opacity: pressed ? 0.55 : 1,
-          })}
-        >
-          <Icon
-            name="log-out"
-            size={19}
-            color="#A34B40"
-          />
-          <Label
-            color="#B65B50"
-            style={{
-              fontSize: 10,
-              letterSpacing: 0.7,
-            }}
+    <Screen testID="account-screen" maxWidth={760}>
+      {/* fx-account-header-v5 */}
+      <View style={styles.accountHeader}>
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          <LinearGradient colors={["#152B3A", "#0C1922", "#080E14"]} style={StyleSheet.absoluteFill} />
+        </View>
+        <View style={styles.accountHeaderTop}>
+          <View style={styles.accountIdentity}>
+            <Label color="#7697AA" style={styles.accountBrand}>FX CALL</Label>
+            <Heading size={narrowHeader ? 25 : 32} style={styles.accountTitle}>{language === "es" ? "CUENTA" : "ACCOUNT"}</Heading>
+            <Body style={styles.accountSubtitle}>{language === "es" ? "Tu perfil, preferencias y seguridad." : "Your profile, preferences & security."}</Body>
+          </View>
+          <Pressable
+            testID="account-sign-out"
+            accessibilityRole="button"
+            accessibilityLabel={fxT("Cerrar sesión")}
+            onPress={() => confirmSessionExit(false, () => { void run(() => signOut(false)); })}
+            style={({ pressed }) => [styles.accountLogout, pressed && { opacity: 0.65 }]}
           >
-            {fxT("Cerrar sesión")}
-          </Label>
-        </Pressable>
-      } testID="account-screen" maxWidth={760}>
-      <Body style={{ color: colors.authSoftText }}>Manage your profile, preferences and security.</Body>
-      <ChipRow options={[{ key: "profile", label: "Profile" }, { key: "preferences", label: "Preferences" }, { key: "security", label: "Security" }, { key: "sessions", label: "Devices" }, { key: "privacy", label: "Privacy" }]} value={section} onChange={setSection} testPrefix="account-section" tone="studio" />
+            <Icon name="log-out" size={18} color="#C57C70" />
+            {!narrowHeader && <Label color="#C57C70" style={styles.accountLogoutText}>{fxT("Cerrar sesión")}</Label>}
+          </Pressable>
+        </View>
+        <View style={styles.accountNavigation}>
+          {([
+            { key: "profile", label: "Perfil", icon: "user" },
+            { key: "preferences", label: "Preferencias", icon: "settings" },
+            { key: "security", label: "Seguridad", icon: "key" },
+            { key: "sessions", label: "Dispositivos", icon: "monitor" },
+            { key: "privacy", label: "Privacidad", icon: "shield" },
+          ] as const).map(tab => {
+            const active = section === tab.key;
+            return (
+              <Pressable
+                key={tab.key}
+                testID={`account-section-${tab.key}`}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: active }}
+                accessibilityLabel={fxT(tab.label)}
+                onPress={() => setSection(tab.key)}
+                style={({ pressed }) => [styles.accountNavItem, active && styles.accountNavActive, pressed && { opacity: 0.7 }]}
+              >
+                <Icon name={tab.icon} size={narrowHeader ? 17 : 19} color={active ? "#B8DAEA" : "#7995A5"} />
+                <Heading size={narrowHeader ? 11 : 14} style={[styles.accountNavLabel, active && styles.accountNavLabelActive]}>{fxT(tab.label)}</Heading>
+                <View style={[styles.accountNavIndicator, active && styles.accountNavIndicatorActive]} />
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
       {section === "profile" ? <>
         <MetalPanel testID="profile-panel">
           <Heading size={25} style={{
@@ -396,6 +411,38 @@ function CapRow({ label, on, offText = "Unavailable" }: { label: string; on: boo
 }
 
 const styles = StyleSheet.create({
+  accountHeader: {
+    width: "100%",
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: "#365363",
+    overflow: "hidden",
+    backgroundColor: "#0C1922",
+    marginBottom: 4,
+  },
+  accountHeaderTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 18,
+    paddingTop: 16,
+    paddingBottom: 15,
+    gap: 12,
+  },
+  accountIdentity: { flex: 1, minWidth: 0, gap: 3 },
+  accountBrand: { fontSize: 10, letterSpacing: 3 },
+  accountTitle: { color: "#E7E6E0", letterSpacing: 3, textShadowColor: "#02080D", textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 2 },
+  accountSubtitle: { color: "#9DB5C1", fontSize: 12, lineHeight: 18 },
+  accountLogout: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, minHeight: 44, minWidth: 44, paddingHorizontal: 9, borderWidth: 1, borderColor: "#583A38", backgroundColor: "#21191B", borderRadius: 6 },
+  accountLogoutText: { fontSize: 10, letterSpacing: 0.6 },
+  accountNavigation: { flexDirection: "row", borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "#365363", backgroundColor: "rgba(2,8,13,0.45)", paddingHorizontal: 3, paddingTop: 3 },
+  accountNavItem: { flex: 1, minWidth: 0, alignItems: "center", justifyContent: "center", minHeight: 64, paddingTop: 10, paddingHorizontal: 1, gap: 5, borderTopLeftRadius: 6, borderTopRightRadius: 6 },
+  accountNavActive: { backgroundColor: "rgba(40,81,106,0.38)" },
+  accountNavLabel: { color: "#91A7B5", letterSpacing: 0, textTransform: "none", textAlign: "center" },
+  accountNavLabelActive: { color: "#E0EDF2" },
+  accountNavIndicator: { height: 2, width: "52%", marginTop: "auto", backgroundColor: "transparent", borderTopLeftRadius: 2, borderTopRightRadius: 2 },
+  accountNavIndicatorActive: { backgroundColor: "#75B9D7" },
+
   compactPreferenceRow: {
     width: "100%",
     maxWidth: 340,
