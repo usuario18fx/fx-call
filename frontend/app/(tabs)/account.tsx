@@ -2,7 +2,6 @@ import { fxT, useFxLanguage } from '@/src/fxLanguage';
 import { FxLanguageSettings } from '@/src/components/FxLanguageSettings';
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
-import { LinearGradient } from "expo-linear-gradient";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useRef, useState } from "react";
 import { Alert, Modal, Platform, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
@@ -14,7 +13,7 @@ import { CrownField, CrownSubmit, MetalPanel } from "@/src/components/CrownAuthS
 import { useRoomNavigation } from "@/src/components/RoomNavigation";
 import { loginDestination } from "@/src/authNavigation";
 import { validUsername } from "@/src/authIdentity";
-import { Screen } from "@/src/components/Screen";
+import { Screen, FxHeaderAction } from "@/src/components/Screen";
 import { Badge, Body, Button, Divider, ErrorText, Field, Heading, Icon, Label, Switch, useToast } from "@/src/components/ui";
 import { feedback, useFeedbackPrefs } from "@/src/feedback";
 import { deviceInfo } from "@/src/device";
@@ -109,29 +108,11 @@ export default function Account() {
   };
 
   return (
-    <Screen testID="account-screen" maxWidth={760}>
-      {/* fx-account-header-v5 */}
-      <View style={styles.accountHeader}>
-        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-          <LinearGradient colors={["#152B3A", "#0C1922", "#080E14"]} style={StyleSheet.absoluteFill} />
-        </View>
-        <View style={styles.accountHeaderTop}>
-          <View style={styles.accountIdentity}>
-            <Label color="#7697AA" style={styles.accountBrand}>FX CALL</Label>
-            <Heading size={narrowHeader ? 25 : 32} style={styles.accountTitle}>{language === "es" ? "CUENTA" : "ACCOUNT"}</Heading>
-            <Body style={styles.accountSubtitle}>{language === "es" ? "Tu perfil, preferencias y seguridad." : "Your profile, preferences & security."}</Body>
-          </View>
-          <Pressable
-            testID="account-sign-out"
-            accessibilityRole="button"
-            accessibilityLabel={fxT("Cerrar sesión")}
-            onPress={() => confirmSessionExit(false, () => { void run(() => signOut(false)); })}
-            style={({ pressed }) => [styles.accountLogout, pressed && { opacity: 0.65 }]}
-          >
-            <Icon name="log-out" size={18} color="#C57C70" />
-            {!narrowHeader && <Label color="#C57C70" style={styles.accountLogoutText}>{fxT("Cerrar sesión")}</Label>}
-          </Pressable>
-        </View>
+    <Screen testID="account-screen" maxWidth={760}
+      title="ACCOUNT"
+      subtitle={language === "es" ? "Tu perfil, preferencias y seguridad." : "Your profile, preferences & security."}
+      right={<FxHeaderAction testID="account-sign-out" label={fxT("Cerrar sesión")} icon="log-out" danger onPress={() => confirmSessionExit(false, () => { void run(() => signOut(false)); })} />}
+      headerBottom={
         <View style={styles.accountNavigation}>
           {([
             { key: "profile", label: "Perfil", icon: "user" },
@@ -158,7 +139,8 @@ export default function Account() {
             );
           })}
         </View>
-      </View>
+      }
+    >
       {section === "profile" ? <>
         <MetalPanel testID="profile-panel">
           <Heading size={25} style={{
@@ -411,30 +393,6 @@ function CapRow({ label, on, offText = "Unavailable" }: { label: string; on: boo
 }
 
 const styles = StyleSheet.create({
-  accountHeader: {
-    width: "100%",
-    borderRadius: 6,
-    borderWidth: 1,
-    borderColor: "#365363",
-    overflow: "hidden",
-    backgroundColor: "#0C1922",
-    marginBottom: 4,
-  },
-  accountHeaderTop: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 18,
-    paddingTop: 16,
-    paddingBottom: 15,
-    gap: 12,
-  },
-  accountIdentity: { flex: 1, minWidth: 0, gap: 3 },
-  accountBrand: { fontSize: 10, letterSpacing: 3 },
-  accountTitle: { color: "#E7E6E0", letterSpacing: 3, textShadowColor: "#02080D", textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 2 },
-  accountSubtitle: { color: "#9DB5C1", fontSize: 12, lineHeight: 18 },
-  accountLogout: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, minHeight: 44, minWidth: 44, paddingHorizontal: 9, borderWidth: 1, borderColor: "#583A38", backgroundColor: "#21191B", borderRadius: 6 },
-  accountLogoutText: { fontSize: 10, letterSpacing: 0.6 },
   accountNavigation: { flexDirection: "row", borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "#365363", backgroundColor: "rgba(2,8,13,0.45)", paddingHorizontal: 3, paddingTop: 3 },
   accountNavItem: { flex: 1, minWidth: 0, alignItems: "center", justifyContent: "center", minHeight: 64, paddingTop: 10, paddingHorizontal: 1, gap: 5, borderTopLeftRadius: 6, borderTopRightRadius: 6 },
   accountNavActive: { backgroundColor: "rgba(40,81,106,0.38)" },
