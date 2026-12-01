@@ -5,7 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { api } from "@/src/api";
 import { feedback, type FeedbackName } from "@/src/feedback";
-import { Badge, Body, Button, Card, Field, Heading, Icon, Label, Switch, s, useToast } from "@/src/components/ui";
+import { Badge, Body, Button, Card, Field, Heading, Icon, Label, MetalTexture, Switch, s, useToast } from "@/src/components/ui";
 import { ACTION_LABEL, EVENT_LABEL, platformIcon, platformLabel, SOURCE_LABEL, timeAgo } from "@/src/privacy/labels";
 import { colors, fonts, interaction, radius, spacing } from "@/src/theme";
 
@@ -32,6 +32,7 @@ export function ChipRow<T extends string>({ options, value, onChange, testPrefix
         return (
           <Pressable key={o.key} testID={`${testPrefix}-${o.key}`} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange(o.key)}
             style={[styles.chip, { backgroundColor: on ? "#15374C" : "#101C26", borderColor: on ? accent : colors.authMetal, opacity: on ? interaction.enabled : 0.85 }]}>
+            <MetalTexture opacity={on ? 0.48 : 0.30} />
             <Text style={[styles.chipText, { color: on ? colors.authText : colors.authSoftText }]}>{o.label}</Text>
           </Pressable>
         );
