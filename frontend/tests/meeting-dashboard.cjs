@@ -8,7 +8,7 @@ const source = fs.readFileSync(path.join(__dirname, '../app/(tabs)/meetings.tsx'
 function nodes(tree) {
   if (Array.isArray(tree)) return tree.flatMap(nodes);
   if (!tree || typeof tree !== 'object') return [];
-  return [tree, ...nodes(tree.props?.children)];
+  return [tree, ...nodes(tree.props?.children), ...nodes(tree.props?.right), ...nodes(tree.props?.headerBottom)];
 }
 function text(tree) {
   if (Array.isArray(tree)) return tree.map(text).join(' ');
@@ -38,7 +38,7 @@ function fixture(query = {}) {
     '@/src/components/host-panels': { ChipRow: 'ChipRow' },
     '@/src/components/PublicStudio': { PublicStudio: 'PublicStudio' },
     '@/src/components/RoomExperience': { ExperienceRow: 'ExperienceRow', WaitingRoomPreview: 'WaitingRoomPreview', experienceStyles: {} },
-    '@/src/components/Screen': { Screen: 'Screen' },
+    '@/src/components/Screen': { Screen: 'Screen', FxHeaderAction: 'FxHeaderAction' },
     '@/src/components/CrownAuthShell': { MetalPanel: 'MetalPanel', CrownField: 'Field' },
     '@/src/components/ui': { ...Object.fromEntries(['Badge', 'Body', 'Button', 'Card', 'ErrorText', 'Field', 'Heading', 'Icon', 'Label', 'Logo'].map(name => [name, name])), useToast: () => () => {} },
     '@/src/privacy/labels': { timeAgo: () => 'now' },
@@ -73,7 +73,7 @@ async function main() {
   assert(!nodes(f.tree).some(node => node.type === 'PublicStudio'), 'Camera preview is not mounted on dashboard');
 
   f.press('meeting-menu-button');
-  assert.equal(f.byId('meeting-menu-button').props.accessibilityState.expanded, true);
+  assert.equal(f.byId('meeting-menu-button').props.expanded, true);
   f.press('meeting-open-create');
   assert(f.byId('start-call-card'));
   assert(!f.byId('meeting-panel-menu'));
