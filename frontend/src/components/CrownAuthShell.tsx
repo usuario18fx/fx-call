@@ -9,7 +9,7 @@ import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useReducedMotion } from "react-native-reanimated";
-import { Icon, LOGO, type IconName } from "./ui";
+import { Icon, LOGO, MetalTexture, type IconName } from "./ui";
 import { colors, fonts, interaction, spacing } from "@/src/theme";
 
 const PLAQUES = {
@@ -349,6 +349,7 @@ export function CrownSubmit({ busy, onPress, label = "Iniciar sesión", busyLabe
         gap: 6,
       }
     ]}>
+      <MetalTexture opacity={0.48} radius={3} />
       {busy ? <ActivityIndicator color={colors.authHighlight} /> : <Icon name={icon} size={22} color={colors.authHighlight} />}
       <Text style={[
       styles.submitText,
