@@ -7,6 +7,8 @@ import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { participantApi } from "@/src/api";
+import { useAuth } from "@/src/auth";
+import { FxCallOnboarding } from "@/src/components/FxCallOnboarding";
 import { AttentionBorder, AttentionConsent } from "@/src/components/AttentionPrivacy";
 import { useAttention, type AttentionState } from "@/src/privacy/useAttention";
 import { useAttentionMonitor } from "@/src/privacy/useAttentionMonitor";
@@ -90,6 +92,8 @@ export default function CallScreen() {
 
 function ActiveCallScreen() {
   useFxLanguage();
+  const { user: member, ready: authReady } = useAuth();
+  const [measuredStage, setMeasuredStage] = useState(0);
   const { id, startCam, startMic } = useLocalSearchParams<{ id: string; startCam?: string; startMic?: string }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -274,12 +278,22 @@ function ActiveCallScreen() {
   const n = tiles.length;
   const cols = n <= 1 ? 1 : n <= 4 ? 2 : width > 900 ? 4 : 3;
   const rows = Math.max(1, Math.ceil(n / cols));
-  const stageH = height - insets.top - insets.bottom;
+  const stageH = Math.max(
+    100,
+    (measuredStage || height) - insets.top - insets.bottom
+  );
   const isHost = p.role === "host";
+  const onboardingGuest = !!(
+    approved && authReady && !member && !isHost &&
+    !publicRoom && me.data?.room.max_participants === 2
+  );
 
   return (
     <View style={styles.root} testID="call-screen">
-      <Pressable style={[styles.stage, { paddingTop: insets.top, paddingBottom: insets.bottom }]} onPress={() => setChrome((c) => !c)} testID="call-stage">
+      <Pressable style={[styles.stage, { paddingTop: insets.top, paddingBottom: insets.bottom }]} onPress={() => setChrome((c) => !c)} testID="call-stage"
+        onLayout={event => setMeasuredStage(
+          event.nativeEvent.layout.height
+        )}>
         {call.status === "unavailable" || call.status === "error" || !me.data?.video_configured ? (
           <View style={styles.center} testID="call-unavailable">
             <Icon name="video-off" size={36} color={colors.muted} />
@@ -302,6 +316,12 @@ function ActiveCallScreen() {
         )}
         {me.data?.room.settings.watermark ? <Watermark name={p.display_name} id={p.id} stamp={stamp} /> : null}
       </Pressable>
+
+      {onboardingGuest && (
+        <FxCallOnboarding
+          connected={call.status === "connected"}
+        />
+      )}
 
       {attention.state?.outside && attention.state.choice !== "open" ? <AttentionBorder waiting={attention.state.waiting} /> : null}
       {attentionNotice ? <View pointerEvents="none" style={[styles.attentionNotice, { borderColor: attentionNotice.waiting ? colors.privacyWaiting : colors.privacyAttention }]} accessibilityLiveRegion="polite">
@@ -344,7 +364,17 @@ function ActiveCallScreen() {
             {isHost ? <Button testID="call-dashboard-button" compact label="Security" icon="shield-alert" variant="secondary" onPress={() => router.push(`/host/${id}`)} /> : null}
           </Animated.View>
 
-          <Animated.View entering={FadeInDown} style={[styles.controls, { bottom: insets.bottom + spacing.lg }]} testID="call-controls">
+          <Animated.View entering={FadeInDown} style={[
+            styles.controls,
+            onboardingGuest
+              ? {
+                  position: "relative",
+                  bottom: 0,
+                  marginBottom: insets.bottom + spacing.sm,
+                  marginTop: spacing.sm,
+                }
+              : { bottom: insets.bottom + spacing.lg }
+          ]} testID="call-controls">
             <IconButton testID="toggle-mic-button" label="Microphone" icon={call.micOn ? "mic" : "mic-off"} active={call.micOn} disabled={call.status !== "connected"} onPress={onToggleMic} />
             <IconButton testID="toggle-camera-button" label={cameraRequired ? call.camOn ? "Pausar cámara (máximo 3 minutos)" : "Reactivar cámara" : "Camera"} icon={call.camOn ? "video" : "video-off"} active={call.camOn} disabled={call.cameraBusy || call.status !== "connected"} onPress={onToggleCam} />
             {Platform.OS !== "web" ? <IconButton testID="flip-camera-button" label="Switch camera" icon="switch-camera" onPress={onFlip} /> : null}

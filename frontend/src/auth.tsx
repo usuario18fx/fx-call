@@ -14,7 +14,7 @@ type Ctx = {
   ready: boolean;
   login(email: string, password: string, totp?: string): Promise<LoginResult>;
   register(email: string, password: string, displayName: string, username?: string): Promise<void>;
-  verifyEmail(email: string, code: string): Promise<void>;
+  verifyEmail(email: string, code: string, keepCall?: boolean): Promise<void>;
   logout(all?: boolean): Promise<void>;
   setUser(u: User): void;
   refreshUser(): Promise<void>;
@@ -43,9 +43,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     })();
   }, [refreshUser]);
 
-  const accept = async (out: TokenOut) => {
+  const accept = async (out: TokenOut, keepCall = false) => {
     await saveTokens(out.access_token, out.refresh_token);
-    queryClient.clear();
+    if (!keepCall) queryClient.clear();
     setUser(out.user);
   };
 
@@ -72,8 +72,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       async register(email, password, displayName, username) {
         await publicApi("/auth/register", { body: { email: email.trim(), password, display_name: displayName.trim(), username: username?.trim() || undefined } });
       },
-      async verifyEmail(email, code) {
-        await accept(await publicApi<TokenOut>("/auth/verify-email", { body: { email: email.trim(), code, device: sessionDevice() } }));
+      async verifyEmail(email, code, keepCall = false) {
+        await accept(await publicApi<TokenOut>("/auth/verify-email", { body: { email: email.trim(), code, device: sessionDevice() } }), keepCall && !user);
       },
       async logout(all = false) {
         try {

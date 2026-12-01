@@ -60,12 +60,14 @@ export function MetalPanel({
   children,
   tone = "blue",
   compact = false,
+  showCrown = true,
   style,
   testID
 }: {
   children: React.ReactNode;
   tone?: MetalTone;
   compact?: boolean;
+  showCrown?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }) {
@@ -91,7 +93,7 @@ export function MetalPanel({
   useEffect(() => {
     motion.setValue(0);
 
-    if (reducedMotion) return;
+    if (reducedMotion || !showCrown) return;
 
     const animation = Animated.loop(
       Animated.sequence([
@@ -113,7 +115,7 @@ export function MetalPanel({
     animation.start();
 
     return () => animation.stop();
-  }, [motion, reducedMotion]);
+  }, [motion, reducedMotion, showCrown]);
 
   return (
     <View
@@ -175,7 +177,7 @@ export function MetalPanel({
         />
 
         {/* Independent crown motion */}
-        <Animated.View
+        {showCrown && <Animated.View
           style={{
             position: "absolute",
             left: "41.83%",
@@ -203,7 +205,7 @@ export function MetalPanel({
             contentFit="fill"
             style={{ width: "100%", height: "100%" }}
           />
-        </Animated.View>
+        </Animated.View>}
       </View>
 
       {/* Content never moves with the crown */}
