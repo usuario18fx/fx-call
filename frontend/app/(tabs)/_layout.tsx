@@ -6,7 +6,7 @@ import { Modal, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { RoomNavigationProvider, useRoomNavigation, type RoomMode } from "@/src/components/RoomNavigation";
-import { Body, Button, Heading, Icon } from "@/src/components/ui";
+import { Body, Button, Heading, Icon, MetalTexture } from "@/src/components/ui";
 import { colors, fonts, interaction, radius, spacing } from "@/src/theme";
 
 // Layered metallic lettering: a lit upper bevel, blue steel face and recessed shadow.
@@ -38,7 +38,8 @@ function RoomTabs() {
     <Tabs screenOptions={{
       headerShown: false,
       tabBarActiveTintColor: colors.authText,
-      tabBarActiveBackgroundColor: "#19394B",
+      tabBarActiveBackgroundColor: "rgba(38,87,117,0.48)",
+      tabBarBackground: () => <MetalTexture opacity={0.72} radius={0} />,
       tabBarInactiveBackgroundColor: "transparent",
       tabBarInactiveTintColor: "#91A7B5",
       tabBarStyle: { backgroundColor: "#0C1922", borderTopColor: "#365363", borderTopWidth: 1, paddingTop: 5, paddingHorizontal: Math.max(8, (width - 760) / 2), ...(Platform.OS === "web" ? { height: 60 } : {}) },
