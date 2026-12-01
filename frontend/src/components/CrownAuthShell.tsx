@@ -271,13 +271,45 @@ export function CrownAuthShell({ title, subtitle, charge = 0, children }: {
   </View>;
 }
 
+// Web autofill must not paint a solid rectangle over the original metallic art.
+function ensureCrownFieldWebStyles() {
+  if (Platform.OS !== "web" || typeof document === "undefined") return;
+  const id = "fx-crown-transparent-fields-v2";
+  if (document.getElementById(id)) return;
+  const sheet = document.createElement("style");
+  sheet.id = id;
+  sheet.textContent = `
+    [data-testid="fx-crown-field-frame"] input[data-testid],
+    [data-testid="fx-crown-field-frame"] textarea[data-testid] {
+      background-color: transparent !important;
+      color: #E7E6E0 !important;
+      caret-color: #74BED9 !important;
+      color-scheme: dark;
+    }
+    [data-testid="fx-crown-field-frame"] input[data-testid]:-webkit-autofill,
+    [data-testid="fx-crown-field-frame"] input[data-testid]:-webkit-autofill:hover,
+    [data-testid="fx-crown-field-frame"] input[data-testid]:-webkit-autofill:focus,
+    [data-testid="fx-crown-field-frame"] input[data-testid]:-webkit-autofill:active {
+      -webkit-text-fill-color: #E7E6E0 !important;
+      -webkit-background-clip: text !important;
+      background-clip: text !important;
+      -webkit-box-shadow: none !important;
+      box-shadow: none !important;
+      transition: background-color 99999s ease-out 0s !important;
+      caret-color: #74BED9 !important;
+    }
+  `;
+  document.head.appendChild(sheet);
+}
+
 export function CrownField({ label, testID, onFocus, onBlur, secureTextEntry, inputRef, ...props }: TextInputProps & { label: string; testID: string; inputRef?: React.Ref<React.ComponentRef<typeof TextInput>> }) {
   useFxLanguage();
   const [focused, setFocused] = useState(false);
   const [revealed, setRevealed] = useState(false);
+  useEffect(() => { ensureCrownFieldWebStyles(); }, []);
   return <View style={styles.field}>
     <Text style={styles.fieldLabel}>{label}</Text>
-    <View style={[styles.fieldFrame,
+    <View testID="fx-crown-field-frame" style={[styles.fieldFrame,
       testID === "profile-confirm-password" && {
         backgroundColor: "rgba(2, 12, 20, 0.28)",
         borderRadius: 6,
@@ -361,8 +393,8 @@ const styles = StyleSheet.create({
   subtitle: { fontFamily: fonts.text, fontSize: 12, lineHeight: 18, color: colors.authMuted },
   field: { gap: 5 },
   fieldLabel: { fontFamily: fonts.text, fontSize: 10, lineHeight: 15, letterSpacing: 1.7, color: colors.authSoftText, textTransform: "uppercase" },
-  fieldFrame: { borderRadius: 7, borderWidth: 1, backgroundColor: colors.authInput, minHeight: 46, overflow: "hidden" },
-  input: { minHeight: 46, paddingHorizontal: 13, paddingVertical: 11, color: colors.authText, fontFamily: fonts.text, fontSize: 14 },
+  fieldFrame: { borderRadius: 6, borderWidth: 1, backgroundColor: "rgba(2,12,20,0.22)", minHeight: 46, overflow: "hidden" },
+  input: { backgroundColor: "transparent", minHeight: 46, paddingHorizontal: 13, paddingVertical: 11, color: colors.authText, fontFamily: fonts.text, fontSize: 14 },
   eye: { position: "absolute", right: 0, top: 0, bottom: 0, width: 44, alignItems: "center", justifyContent: "center" },
   submitFrame: { minHeight: 50, borderWidth: 1, borderColor: colors.authHighlight, padding: 3, marginTop: 4, marginHorizontal: -3, backgroundColor: colors.authBackdrop, borderRadius: 5 },
   submitInside: { minHeight: 42, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 12, borderWidth: 1, borderColor: colors.authMetal },
