@@ -3,9 +3,10 @@ import { CameraView, useCameraPermissions } from "expo-camera";
 import { useFocusEffect } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
-import { Badge, Body, Button, Heading, Icon, IconName, Label } from "./ui";
+import { Body, Button, Heading, Icon, IconName, Label } from "./ui";
+import { MetalPanel } from "./CrownAuthShell";
 import { ExperienceBrand, experienceStyles } from "./RoomExperience";
 import { colors, interaction, radius, spacing } from "@/src/theme";
 
@@ -17,7 +18,6 @@ function StudioControl({ icon, label, selected, disabled, onPress, testID }: {
   return <Pressable testID={testID} accessibilityLabel={label} accessibilityRole="button" accessibilityState={{ selected, disabled }} disabled={disabled} onPress={onPress}
     style={({ pressed }) => [styles.control, { opacity: disabled ? interaction.disabled : selected === false ? interaction.inactive : interaction.enabled, backgroundColor: selected ? colors.studioGlow : colors.studioSurface, transform: [{ scale: pressed ? 0.97 : 1 }] }]}>
     <Icon name={icon} size={22} color={selected ? colors.studioAccent : colors.onSurfaceSecondary} />
-    <Body style={{ fontSize: 11, textAlign: "center" }}>{label}</Body>
   </Pressable>;
 }
 
@@ -26,7 +26,8 @@ export function PublicStudio({ mode = "public", title, description, connectedCou
   mode?: "public" | "direct"; title: string; description?: React.ReactNode; connectedCount?: number; waitingCount?: number; configured: boolean; canEnter: boolean; active?: boolean; creating?: boolean; busy?: boolean; initialCamera?: boolean; initialMicrophone?: boolean;
   onEnter: (start: StudioStart) => void; onManage?: (tab: "people" | "waiting" | "settings") => void; onInvites?: () => void;
 }) {
-  useFxLanguage();
+  const es = useFxLanguage() === "es";
+  const [previewInfo, setPreviewInfo] = useState(false);
   const direct = mode === "direct";
   const [panelWidth, setPanelWidth] = useState(0);
   const wide = panelWidth >= 900;
@@ -74,20 +75,44 @@ export function PublicStudio({ mode = "public", title, description, connectedCou
     <ExperienceBrand kind={direct ? "private" : "public"} capacity={direct ? 2 : 25} description={description} />
     <View style={{ flexDirection: wide ? "row" : "column", gap: spacing.lg, alignItems: "flex-start" }}>
       <View style={[styles.main, { flex: wide ? 1.65 : undefined }]}>
-        <View style={styles.stageHeading}><Heading size={18}>{fxT("Camera stage")}</Heading><Label color={colors.studioMuted}>CAM / {facing === "front" ? "FRONT" : "BACK"} · LOCAL</Label></View>
-        <LinearGradient colors={[colors.studioBg, colors.studioGlow, colors.studioBg]} style={[styles.stage, { aspectRatio: portrait ? 9 / 16 : 16 / 9, maxWidth: portrait ? 300 : undefined, alignSelf: "center" }]}>
-          {cameraOn ? <CameraView key={facing} style={StyleSheet.absoluteFill} facing={facing} mirror={facing === "front"} onCameraReady={() => setCameraReady(true)} onMountError={() => { setCameraOn(false); setCameraReady(false); setError("No se pudo iniciar la cámara. Comprueba que no esté ocupada por otra aplicación."); }} /> : <View style={styles.cameraPlaceholder}><View style={styles.cameraRing}><Icon name="video" size={44} color={colors.studioMuted} /></View><Label color={colors.studioMuted}>{fxT("Tu cámara está apagada")}</Label></View>}
-          <View pointerEvents="none" style={styles.stageBadges}><Badge label={cameraOn && cameraReady ? fxT("Cámara encendida") : cameraOn ? fxT("Abriendo cámara") : fxT("Cámara apagada")} tone="neutral" /><Badge label={fxT("Solo tú · preview")} icon="eye" tone="neutral" /></View>
-          <View pointerEvents="none" style={styles.stageFooter}><Label color={colors.onSurfaceSecondary}>{facing === "front" ? "FRONT CAMERA" : "BACK CAMERA"}</Label><Label color={colors.studioAccent}>SIN EMITIR</Label></View>
-        </LinearGradient>
-        <View style={styles.controlBar}>
-          <StudioControl testID="studio-camera" label={cameraOn ? "Apagar cam" : "Activar cam"} icon={cameraOn ? "video" : "video-off"} selected={cameraOn} disabled={asking} onPress={() => { void toggleCamera(); }} />
-          <StudioControl testID="studio-mic" label={micOn ? "Mic al entrar" : "Entrar sin mic"} icon={micOn ? "mic" : "mic-off"} selected={micOn} onPress={() => setMicOn((value) => !value)} />
-          <StudioControl testID="studio-flip" label={fxT("Girar")} icon="switch-camera" disabled={!cameraOn} onPress={() => { setCameraReady(false); setFacing((value) => value === "front" ? "back" : "front"); }} />
-          <StudioControl testID="studio-stop" label={fxT("Detener")} icon="square" onPress={() => { setCameraOn(false); setCameraReady(false); setMicOn(false); }} />
+        <View style={styles.stageHeading}>
+          <Heading size={18}>PREVIEW</Heading>
+          <Pressable testID="studio-preview-info" accessibilityRole="button" accessibilityLabel={es ? "Información de vista previa" : "Preview information"} onPress={() => setPreviewInfo(true)} style={styles.infoButton}>
+            <Icon name="circle-help" size={22} color={colors.studioMuted} />
+          </Pressable>
         </View>
+        <LinearGradient colors={[colors.studioBg, colors.studioGlow, colors.studioBg]} style={[styles.stage, { aspectRatio: portrait ? 9 / 16 : 16 / 9, maxWidth: portrait ? 300 : undefined, alignSelf: "center" }]}>
+          {cameraOn ? <CameraView key={facing} style={StyleSheet.absoluteFill} facing={facing} mirror={facing === "front"} onCameraReady={() => setCameraReady(true)} onMountError={() => { setCameraOn(false); setCameraReady(false); setError("No se pudo iniciar la cámara. Comprueba que no esté ocupada por otra aplicación."); }} /> : <View style={styles.cameraPlaceholder}><View style={styles.cameraRing}><Icon name="video" size={30} color={colors.studioMuted} /></View><Label color={colors.studioMuted}>{fxT("Tu cámara está apagada")}</Label></View>}
+          <View style={styles.stageOverlay}>
+            <View pointerEvents="none" style={styles.stageFooter}>
+              <Label color={colors.onSurfaceSecondary}>{facing === "front" ? "FRONT" : "BACK"}</Label>
+              <Label color={colors.studioAccent}>{es ? "SIN EMITIR" : "NOT LIVE"}</Label>
+            </View>
+            <View style={styles.controlBar}>
+              <StudioControl testID="studio-camera" label={cameraOn ? "Apagar cam" : "Activar cam"} icon={cameraOn ? "video" : "video-off"} selected={cameraOn} disabled={asking} onPress={() => { void toggleCamera(); }} />
+              <StudioControl testID="studio-mic" label={micOn ? "Mic al entrar" : "Entrar sin mic"} icon={micOn ? "mic" : "mic-off"} selected={micOn} onPress={() => setMicOn((value) => !value)} />
+              <StudioControl testID="studio-flip" label={fxT("Girar")} icon="switch-camera" disabled={!cameraOn} onPress={() => { setCameraReady(false); setFacing((value) => value === "front" ? "back" : "front"); }} />
+              <StudioControl testID="studio-stop" label={fxT("Detener")} icon="square" onPress={() => { setCameraOn(false); setCameraReady(false); setMicOn(false); }} />
+            </View>
+          </View>
+        </LinearGradient>
         <View style={styles.formatRow}><Label color={colors.studioMuted}>FORMATO DE PREVIEW</Label><Button testID="studio-format" compact variant="secondary" label={portrait ? "9:16 · vertical" : "16:9 · horizontal"} icon="smartphone" onPress={() => setPortrait((value) => !value)} /></View>
-        <Body style={styles.note}>{fxT("La vista previa usa tu cámara local con permiso. No graba ni envía video a la sala. El micrófono se activa únicamente al entrar si lo seleccionas.")}</Body>
+        <Modal visible={previewInfo} transparent animationType="fade" onRequestClose={() => setPreviewInfo(false)}>
+          <View style={styles.infoScrim}>
+            <View style={styles.infoPanel} accessibilityViewIsModal>
+              <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ paddingVertical: 4 }} keyboardShouldPersistTaps="handled">
+                <MetalPanel tone="blue" compact showCrown={false} testID="studio-preview-info-panel">
+                  <View style={styles.stageHeading}>
+                    <Heading size={20}>PREVIEW</Heading>
+                    <Pressable testID="studio-preview-info-close" accessibilityRole="button" accessibilityLabel={es ? "Cerrar" : "Close"} onPress={() => setPreviewInfo(false)} style={styles.infoButton}><Icon name="x" size={20} color="#B65B50" /></Pressable>
+                  </View>
+                  <Body>{fxT("La vista previa usa tu cámara local con permiso. No graba ni envía video a la sala. El micrófono se activa únicamente al entrar si lo seleccionas.")}</Body>
+                  <Button testID="studio-preview-info-done" compact variant="secondary" label={es ? "Entendido" : "Got it"} onPress={() => setPreviewInfo(false)} />
+                </MetalPanel>
+              </ScrollView>
+            </View>
+          </View>
+        </Modal>
         {error ? <Body style={{ color: colors.onError }} accessibilityLiveRegion="polite">{error}</Body> : null}
       </View>
       <View style={[styles.sidebar, { flex: wide ? 1 : undefined }]}>
@@ -119,13 +144,16 @@ const styles = StyleSheet.create({
   main: { width: "100%", minWidth: 0, gap: spacing.md, backgroundColor: colors.studioBg, borderWidth: 1, borderColor: colors.studioStroke, borderRadius: radius.md, padding: spacing.md },
   sidebar: { width: "100%", minWidth: 0, gap: spacing.lg },
   stageHeading: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: spacing.sm, paddingVertical: spacing.sm },
-  stage: { width: "100%", minHeight: 170, borderRadius: radius.md, borderWidth: 1, borderColor: colors.studioStroke, overflow: "hidden" },
-  cameraPlaceholder: { flex: 1, alignItems: "center", justifyContent: "center", gap: spacing.lg },
-  cameraRing: { borderWidth: 1, borderColor: colors.studioStroke, width: 80, height: 80, borderRadius: 40, alignItems: "center", justifyContent: "center" },
-  stageBadges: { position: "absolute", top: spacing.md, left: spacing.md, right: spacing.md, flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", gap: spacing.sm },
-  stageFooter: { position: "absolute", bottom: 0, left: 0, right: 0, backgroundColor: colors.scrim, padding: spacing.md, flexDirection: "row", justifyContent: "space-between", gap: spacing.sm },
-  controlBar: { flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" },
-  control: { minWidth: 66, flex: 1, minHeight: 70, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.studioStroke, alignItems: "center", justifyContent: "center", padding: spacing.sm, gap: spacing.sm },
+  stage: { width: "100%", minHeight: 200, borderRadius: radius.md, borderWidth: 1, borderColor: colors.studioStroke, overflow: "hidden" },
+  cameraPlaceholder: { flex: 1, alignItems: "center", justifyContent: "center", gap: 6, paddingBottom: 62 },
+  cameraRing: { borderWidth: 1, borderColor: colors.studioStroke, width: 58, height: 58, borderRadius: 29, alignItems: "center", justifyContent: "center" },
+  stageOverlay: { position: "absolute", bottom: 0, left: 0, right: 0, backgroundColor: "rgba(4,12,18,0.76)", paddingHorizontal: 8, paddingBottom: 6, paddingTop: 3, gap: 4 },
+  stageFooter: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 3 },
+  controlBar: { flexDirection: "row", justifyContent: "center", gap: 8 },
+  control: { width: 44, height: 44, borderRadius: 6, borderWidth: 1, borderColor: colors.studioStroke, alignItems: "center", justifyContent: "center" },
+  infoButton: { width: 44, height: 44, justifyContent: "center", alignItems: "center" },
+  infoScrim: { flex: 1, backgroundColor: colors.scrim, justifyContent: "center", alignItems: "center", padding: spacing.sm },
+  infoPanel: { width: "100%", maxWidth: 440, maxHeight: "85%", flexShrink: 1 },
   formatRow: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: spacing.sm },
   stats: { flexDirection: "row", gap: spacing.sm },
   stat: { flex: 1, padding: spacing.md, gap: spacing.sm, borderWidth: 1, borderColor: colors.studioStroke, borderRadius: radius.sm },
