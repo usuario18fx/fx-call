@@ -1,9 +1,9 @@
 import { fxT, useFxLanguage } from '@/src/fxLanguage';
-import { LinearGradient } from "expo-linear-gradient";
+import { MetalPanel } from "./CrownAuthShell";
 import React from "react";
 import { StyleSheet, View } from "react-native";
 
-import { Badge, Body, Button, Heading, Icon, Label, Logo, Switch } from "./ui";
+import { Badge, Body, Button, Heading, Icon, Label, MetalTexture, Switch } from "./ui";
 import { colors, fonts, radius, spacing } from "@/src/theme";
 
 /** Branded lobby, reused in creation, the host's private overview and guest waiting. */
@@ -11,28 +11,24 @@ export function WaitingRoomPreview({ title, count, preview = false, hostName, ch
   title: string; count?: number; preview?: boolean; hostName?: string; children?: React.ReactNode; kind?: "private" | "public";
 }) {
   useFxLanguage();
-  return <LinearGradient colors={[colors.studioSurface, colors.studioGlow, colors.studioBg]} style={styles.lobby} testID="branded-waiting-room">
-    <View style={[styles.corner, styles.topLeft]} />
-    <View style={[styles.corner, styles.topRight]} />
-    <View style={[styles.corner, styles.bottomLeft]} />
-    <View style={[styles.corner, styles.bottomRight]} />
+  return <MetalPanel tone={kind === "public" ? "teal" : "blue"} testID="branded-waiting-room">
     <View style={styles.lobbyHead}>
-      <Logo size={64} />
       <Label color={colors.studioMuted}>{preview ? "VISTA PREVIA / INVITADOS" : kind === "public" ? "ACCESO POR ENLACE / LOBBY" : "ACCESO PRIVADO / LOBBY"}</Label>
     </View>
     <View style={styles.lobbyCenter}>
       <Label color={colors.studioMuted}>FX CALL · SALA DE ESPERA</Label>
-      <Heading size={30} style={styles.lobbyTitle}>{title || fxT("Reunión privada")}</Heading>
+      <Heading size={24} style={styles.lobbyTitle}>{title || fxT("Reunión privada")}</Heading>
       <Body style={styles.lobbyDescription}>{hostName ? `Tu solicitud está en la lista. ${hostName} te dejará entrar cuando te admita.` : preview ? "Así verán tus invitados la sala mientras esperan a ser admitidos." : "Revisa a tus invitados antes de admitirlos en la reunión."}</Body>
       {count !== undefined ? <View style={styles.waitStatus}><View style={styles.dot} /><Body style={styles.waitText}>{count === 0 ? "Sin solicitudes pendientes" : `${count} ${count === 1 ? "persona esperando aprobación" : "personas esperando aprobación"}`}</Body></View> : <Badge label={preview ? "Vista previa · aún no se ha creado" : "Solicitud pendiente"} icon="hourglass" tone="brand" />}
       {children}
     </View>
-  </LinearGradient>;
+  </MetalPanel>;
 }
 
 export function ExperienceBrand({ kind, capacity = 25, description }: { kind: "private" | "public"; capacity?: number; description?: React.ReactNode }) {
   useFxLanguage();
   return <View style={styles.brand}>
+    <MetalTexture opacity={0.72} />
     <View style={styles.brandIcon}><Icon name={kind === "public" ? "radio" : "shield-check"} size={24} color={colors.studioAccent} /></View>
     <View style={{ flex: 1, minWidth: 0, gap: spacing.xs }}>
       <Label color={colors.studioMuted}>FX CALL / {kind === "public" ? "NOVA STUDIO" : "PRIVATE ACCESS"}</Label>
@@ -65,6 +61,7 @@ export function PrivateRoomOverview({ capacity = 25, title, waitingCount, invite
     <ExperienceBrand kind="private" capacity={capacity} />
     <WaitingRoomPreview title={title} count={waitingCount} />
     <View style={styles.card}>
+      <MetalTexture opacity={0.72} />
       <View style={styles.sectionTitle}><Heading size={20}>Privacidad y acceso</Heading><Icon name="shield" size={20} color={colors.studioAccent} /></View>
       <ExperienceRow title="Sala de espera" description="Los invitados pendientes solo entran cuando son admitidos." locked testID="private-waiting-policy" />
       <ExperienceRow title="Cámara obligatoria para invitados" description="Cada pausa admite hasta 3 minutos; después se vuelve a espera. El anfitrión queda exento." locked testID="private-camera-policy" />
@@ -75,6 +72,7 @@ export function PrivateRoomOverview({ capacity = 25, title, waitingCount, invite
       </View>
     </View>
     <View style={styles.card}>
+      <MetalTexture opacity={0.72} />
       <Label color={colors.studioAccent}>INVITACIONES PRIVADAS</Label>
       <Body>{inviteCount} {inviteCount === 1 ? "enlace vigente" : "enlaces vigentes"}. Define aprobación, duración y usos para cada invitación.</Body>
       <Button testID="private-open-invitations" label="Crear o gestionar invitaciones" icon="link" variant="secondary" onPress={onInvites} disabled={!active} />
@@ -105,7 +103,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   lobby: { minHeight: 310, borderWidth: 1, borderColor: colors.studioStroke, borderRadius: radius.md, padding: spacing.xl, gap: spacing.md, overflow: "hidden", width: "100%" },
-  lobbyHead: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: spacing.md },
+  lobbyHead: { flexDirection: "row", alignItems: "center", justifyContent: "center", flexWrap: "wrap", gap: spacing.md },
   lobbyCenter: { alignItems: "center", gap: spacing.md, paddingVertical: spacing.lg },
   lobbyTitle: { textAlign: "center", textTransform: "none", letterSpacing: 0.6 },
   lobbyDescription: { color: colors.studioMuted, maxWidth: 400, textAlign: "center", fontSize: 13 },
