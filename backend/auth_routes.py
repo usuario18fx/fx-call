@@ -90,11 +90,32 @@ class ResetIn(BaseModel):
         return self
 
 
+class PrivateProfileInfo(BaseModel):
+    age: Optional[int] = Field(default=None, ge=18, le=99)
+    role: Optional[Literal["Top", "Vers", "Btm"]] = None
+    body_type: Optional[Literal["Slim", "Fit", "Muscular", "Average", "Stocky", "Chubby", "Large"]] = None
+    into: str = Field(default="", max_length=240)
+    kinks: list[Literal["Body Hair", "Jockstraps", "Uniforms", "Masks", "Edging", "BDSM", "Feet", "Hands", "Leather", "Rubber", "Sportswear", "Underwear"]] = Field(default_factory=list, max_length=6)
+
+    @field_validator("kinks")
+    @classmethod
+    def unique_kinks(cls, value):
+        if len(set(value)) != len(value):
+            raise ValueError("Choose up to six different kinks.")
+        return value
+
+
+def owner_profile(user: dict) -> dict:
+    # Only authenticated account/session responses include these private fields.
+    return public_user(user) | {"private_info": PrivateProfileInfo.model_validate(user.get("private_info") or {}).model_dump()}
+
+
 class ProfileIn(BaseModel):
     display_name: str = Field(min_length=1, max_length=60)
     username: Optional[str] = None
     bio: str = Field(default="", max_length=240)
     current_password: str = Field(min_length=1, max_length=128)
+    private_info: Optional[PrivateProfileInfo] = None
 
     @field_validator("username", mode="before")
     @classmethod
@@ -148,7 +169,7 @@ async def issue_session(user: dict, device: Device, request: Request) -> dict:
         "os": device.os, "device_name": device.name, "ip": client_ip(request), "created_at": now(),
         "last_used_at": now(), "expires_at": now() + timedelta(days=REFRESH_DAYS), "revoked_at": None,
     })
-    return {"access_token": make_access_token(user["id"], sid), "refresh_token": refresh, "token_type": "bearer", "user": public_user(user)}
+    return {"access_token": make_access_token(user["id"], sid), "refresh_token": refresh, "token_type": "bearer", "user": owner_profile(user)}
 
 
 async def revoke_all(user_id: str) -> None:
@@ -259,7 +280,7 @@ async def refresh(body: RefreshIn, request: Request):
     sid = new_id()
     await db.sessions.insert_one({**{k: v for k, v in session.items() if k != "_id"}, "id": sid, "refresh_hash": sha256(new_refresh),
                                   "revoked_at": None, "last_used_at": now(), "ip": client_ip(request)})
-    return {"access_token": make_access_token(user["id"], sid), "refresh_token": new_refresh, "token_type": "bearer", "user": public_user(user)}
+    return {"access_token": make_access_token(user["id"], sid), "refresh_token": new_refresh, "token_type": "bearer", "user": owner_profile(user)}
 
 
 @router.post("/forgot", status_code=202)
@@ -314,7 +335,7 @@ async def reset(body: ResetIn, request: Request):
 
 @router.get("/me")
 async def me(user=Depends(current_user)):
-    return public_user(user)
+    return owner_profile(user)
 
 
 @router.patch("/me")
@@ -329,6 +350,8 @@ async def update_me(body: ProfileIn, user=Depends(current_user)):
         if owner and owner["id"] != user["id"]:
             raise HTTPException(409, "Ese username no está disponible.")
     fields = {"display_name": body.display_name.strip(), "bio": body.bio.strip(), "profile_completed": True}
+    if body.private_info is not None:
+        fields["private_info"] = body.private_info.model_dump()
     update = {"$set": fields}
     if body.username:
         fields["username"] = body.username
@@ -338,7 +361,7 @@ async def update_me(body: ProfileIn, user=Depends(current_user)):
         await db.users.update_one({"id": user["id"]}, update)
     except DuplicateKeyError:
         raise HTTPException(409, "Ese username no está disponible.")
-    return public_user({**user, **fields, "username": body.username})
+    return owner_profile({**user, **fields, "username": body.username})
 
 
 @router.post("/change-password")
