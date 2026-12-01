@@ -110,7 +110,7 @@ export function IconButton({ icon, onPress, testID, tone = "default", size = 52,
         alignItems: "center", justifyContent: "center",
         transform: [{ scale: pressed ? 0.94 : 1 }],
       }]}>
-      <MetalTexture opacity={tone === "danger" ? 0.14 : 0.42} />
+      <MetalTexture opacity={tone === "danger" ? 0.14 : 0.58} />
       <Icon name={icon} size={size * 0.42} color={fg} />
     </Pressable>
   );
@@ -152,7 +152,7 @@ export function Field({ label, error, testID, style, ...rest }: TextInputProps &
 
 export function Card({ children, style, testID }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; testID?: string }) {
   return <View testID={testID} style={[s.card, style]}>
-        <MetalTexture opacity={0.76} />
+        <MetalTexture opacity={0.82} />
         {children}
       </View>;
 }
@@ -231,8 +231,8 @@ export const s = StyleSheet.create({
   metalInset: { position: "absolute", top: 3, bottom: 3, left: 3, right: 3, borderWidth: 1, borderColor: "#8EA6B244", borderRadius: 3 },
   btn: { minHeight: 50, overflow: "hidden", borderRadius: 6, paddingHorizontal: spacing.xl, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm, borderWidth: 1 },
   btnCompact: { minHeight: 40, paddingHorizontal: spacing.lg },
-  btnText: { fontFamily: fonts.display, fontSize: 14, fontWeight: "600", letterSpacing: 1.2, textTransform: "uppercase" },
-  input: { minHeight: 50, borderRadius: radius.md, borderWidth: 1, backgroundColor: "rgba(4,24,38,0.78)", color: colors.authText, paddingHorizontal: spacing.lg, fontFamily: fonts.text, fontSize: 15 },
+  btnText: { fontFamily: fonts.display, fontSize: 14, fontWeight: "600", letterSpacing: 1.2, textTransform: "uppercase", textAlign: "center", flexShrink: 1, textShadowColor: "#02080D", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 1 },
+  input: { minHeight: 50, borderRadius: radius.md, borderWidth: 1, backgroundColor: "rgba(2,12,20,0.22)", color: colors.authText, paddingHorizontal: spacing.lg, fontFamily: fonts.text, fontSize: 15 },
   error: { fontFamily: fonts.text, fontSize: 13, color: colors.onError },
   card: { backgroundColor: "#09151F", borderRadius: 6, padding: spacing.lg, borderWidth: 1, borderColor: colors.authMetal },
   badge: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: spacing.sm, minHeight: 24, borderWidth: 1, borderRadius: 5, alignSelf: "flex-start", flexShrink: 0 },
