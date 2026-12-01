@@ -89,7 +89,7 @@ export function ChatSheet({ visible, onClose, roomId, myId, messages, onSent }: 
 
 const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: colors.scrim },
-  sheet: { height: "70%", backgroundColor: colors.surfaceTertiary, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, width: "100%", maxWidth: 640, alignSelf: "center" },
+  sheet: { height: "70%", backgroundColor: colors.surfaceTertiary, borderTopLeftRadius: 6, borderTopRightRadius: 6, width: "100%", maxWidth: 640, alignSelf: "center" },
   header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", padding: spacing.lg, paddingBottom: spacing.xs },
   close: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   empty: { fontFamily: fonts.text, color: colors.muted, textAlign: "center", marginTop: spacing.xl },
