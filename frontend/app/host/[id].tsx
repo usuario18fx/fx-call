@@ -9,7 +9,7 @@ import { PublicStudio, type StudioStart } from "@/src/components/PublicStudio";
 import { PrivateRoomOverview } from "@/src/components/RoomExperience";
 import { Screen } from "@/src/components/Screen";
 import { Badge, Body, Button, Card, Heading, Icon, Label, Loading, useToast } from "@/src/components/ui";
-import { ChipRow, EventRow, Invite, InvitePanel, Participant, ParticipantRow, SecEvent, Settings, SettingsPanel } from "@/src/components/host-panels";
+import { ChipRow, EventRow, Invite, InvitePanel, InviteLinkDialog, type CreatedInvite, Participant, ParticipantRow, SecEvent, Settings, SettingsPanel } from "@/src/components/host-panels";
 import { deviceInfo } from "@/src/device";
 import { EVENT_LABEL } from "@/src/privacy/labels";
 import { useRoomSocket } from "@/src/realtime";
@@ -28,6 +28,11 @@ export default function HostDashboard() {
   const router = useRouter();
   const toast = useToast();
   const [managementOpen, setManagementOpen] = useState(panel === "waiting" || panel === "invites");
+  const [inviteResult, setInviteResult] = useState<{ roomId: string; invite: CreatedInvite } | null>(null);
+  const [sessionInviteLinks, setSessionInviteLinks] = useState<{ roomId: string; links: Record<string, string> }>({ roomId: id, links: {} });
+  const activeInviteResult = inviteResult?.roomId === id ? inviteResult.invite : null;
+  const linksForRoom = sessionInviteLinks.roomId === id ? sessionInviteLinks.links : {};
+  useEffect(() => { setInviteResult(null); setSessionInviteLinks({ roomId: id, links: {} }); }, [id]);
   const [startCameraOff, setStartCameraOff] = useState(startCam !== "on");
   const [tab, setTab] = useState<Tab>(panel === "waiting" ? "waiting" : panel === "invites" ? "invites" : "people");
   useEffect(() => {
@@ -120,7 +125,16 @@ export default function HostDashboard() {
           ) : d.events.map((e) => <EventRow key={e.id} e={e} />)}
         </Card>
       );
-    if (t === "invites") return <InvitePanel roomId={id} roomKind={d.room.kind ?? "private"} initialExpiry={d.room.invite_defaults?.expires ?? "1h"} initialApproval={d.room.invite_defaults?.require_approval ?? true} invites={d.invites} onDone={() => q.refetch()} />;
+    if (t === "invites") return <InvitePanel roomId={id} roomKind={d.room.kind ?? "private"} initialExpiry={d.room.invite_defaults?.expires ?? "1h"} initialApproval={d.room.invite_defaults?.require_approval ?? true} invites={d.invites} onDone={() => q.refetch()}
+      sessionLinks={linksForRoom}
+      onCreated={(invite) => {
+        setSessionInviteLinks(old => ({ roomId: id, links: { ...(old.roomId === id ? old.links : {}), [invite.id]: invite.url } }));
+        setInviteResult({ roomId: id, invite });
+      }}
+      onRevoked={(inviteId) => setSessionInviteLinks(old => {
+        if (old.roomId !== id) return old;
+        const links = { ...old.links }; delete links[inviteId]; return { roomId: id, links };
+      })} />;
     return <SettingsPanel roomId={id} roomKind={d.room.kind ?? "private"} settings={d.room.settings} onDone={() => q.refetch()} />;
   };
 
@@ -152,13 +166,13 @@ export default function HostDashboard() {
         {active ? <Button testID="end-call-all-button" label="Finalizar para todos" icon="phone-off" variant="danger" compact onPress={() => setConfirmEnd(true)} /> : null}
       </View>
       {!active ? <Body style={{ color: colors.muted }}>La reunión finalizó. Su historial de seguridad continúa disponible según la política de retención.</Body> : null}
-      <Modal visible={managementOpen} transparent animationType="fade" onRequestClose={() => setManagementOpen(false)}>
+      <Modal visible={managementOpen} transparent animationType="fade" onRequestClose={() => activeInviteResult ? setInviteResult(null) : setManagementOpen(false)}>
         <View style={styles.modalBg}>
-          <View style={styles.managementModal} testID="host-management-sheet">
+          {activeInviteResult ? <View style={styles.invitePopup}><ScrollView style={{ flexGrow: 0 }} keyboardShouldPersistTaps="handled"><InviteLinkDialog invite={activeInviteResult} onClose={() => setInviteResult(null)} /></ScrollView></View> : <View style={styles.managementModal} testID="host-management-sheet">
             <View style={styles.managementHeader}><Heading size={18}>Administración</Heading><Button testID="close-host-management" label={fxT("Cerrar")} compact variant="ghost" icon="x" onPress={() => setManagementOpen(false)} /></View>
             <ChipRow options={TABS} value={tab} onChange={setTab} testPrefix="dashboard-tab" />
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}>{renderPanel(tab)}</ScrollView>
-          </View>
+          </View>}
         </View>
       </Modal>
 
@@ -181,6 +195,7 @@ const styles = StyleSheet.create({
   controls: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   empty: { alignItems: "center", gap: spacing.md, paddingVertical: spacing.xxl },
   blockRow: { flexDirection: "row", alignItems: "center", padding: spacing.md, gap: spacing.md },
+  invitePopup: { width: "100%", maxWidth: 460, maxHeight: "90%", flexShrink: 1 },
   managementModal: { width: "100%", maxWidth: 760, maxHeight: "90%", flex: 1, backgroundColor: colors.studioBg, borderWidth: 1, borderColor: colors.studioStroke, borderRadius: 12, overflow: "hidden" },
   managementHeader: { padding: spacing.lg, flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.md },
   modalBg: { flex: 1, backgroundColor: colors.scrim, alignItems: "center", justifyContent: "center", padding: spacing.xl },
