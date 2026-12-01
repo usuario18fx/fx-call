@@ -14,10 +14,17 @@ export const Icon = Lucide;
 export type IconName = React.ComponentProps<typeof Lucide>["name"];
 
 export const LOGO = require("../../assets/images/logo.png");
-    const METAL_ART = require("../../assets/images/auth-plaque.jpg");
+const METAL_ART = require("../../assets/images/fx-panels/blue-middle.png");
     const FX_SWITCH_OFF = require("../../assets/images/fx-switch-off.png");
     const FX_SWITCH_ON = require("../../assets/images/fx-switch-on.png");
     const FX_SWITCH_THUMB = require("../../assets/images/fx-switch-thumb.png");
+
+/** Original oxidized metal grain; decorative only, never intercepts input. */
+export function MetalTexture({ opacity = 0.46, radius = 6 }: { opacity?: number; radius?: number }) {
+  return <View pointerEvents="none" accessible={false} style={[StyleSheet.absoluteFill, { borderRadius: radius, overflow: "hidden" }]}>
+    <Image source={METAL_ART} contentFit="cover" accessible={false} style={[StyleSheet.absoluteFill, { opacity }]} />
+  </View>;
+}
 
 export function Logo({ size = 96 }: { size?: number }) {
   return <Image testID="fx-logo" source={LOGO} style={{ width: size, height: size }} contentFit="contain" accessibilityLabel="FX CALL crown logo" />;
@@ -76,6 +83,7 @@ export function Button({ label, onPress, variant = "primary", icon, loading, dis
       >
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
               <LinearGradient colors={[variant === "danger" ? "#91353D" : variant === "secondary" ? "#333E49" : "#224357", palette.bg, variant === "danger" ? "#381117" : "#050C12"]} style={StyleSheet.absoluteFill} />
+              <MetalTexture opacity={variant === "danger" ? 0.14 : variant === "secondary" ? 0.30 : 0.55} />
               <View style={s.metalInset} />
             </View>
             {loading ? <ActivityIndicator color={palette.fg} /> : icon ? <Icon name={icon} size={compact ? 16 : 18} color={palette.fg} /> : null}
@@ -102,6 +110,7 @@ export function IconButton({ icon, onPress, testID, tone = "default", size = 52,
         alignItems: "center", justifyContent: "center",
         transform: [{ scale: pressed ? 0.94 : 1 }],
       }]}>
+      <MetalTexture opacity={tone === "danger" ? 0.14 : 0.42} />
       <Icon name={icon} size={size * 0.42} color={fg} />
     </Pressable>
   );
@@ -143,7 +152,7 @@ export function Field({ label, error, testID, style, ...rest }: TextInputProps &
 
 export function Card({ children, style, testID }: { children: React.ReactNode; style?: StyleProp<ViewStyle>; testID?: string }) {
   return <View testID={testID} style={[s.card, style]}>
-        <Image source={METAL_ART} contentFit="fill" pointerEvents="none" accessible={false} style={[StyleSheet.absoluteFill, { opacity: 0.20, borderRadius: 6 }]} />
+        <MetalTexture opacity={0.76} />
         {children}
       </View>;
 }
@@ -158,6 +167,7 @@ export function Badge({ label, tone = "neutral", icon, testID }: { label: string
   }[tone];
   return (
     <View testID={testID} style={[s.badge, { backgroundColor: p[0], borderColor: p[1] + "66" }]}>
+      <MetalTexture opacity={tone === "neutral" || tone === "brand" ? 0.30 : 0.12} radius={5} />
       {icon ? <Icon name={icon} size={12} color={p[1]} /> : null}
       <Text style={[s.badgeText, { color: p[1] }]}>{label}</Text>
     </View>
