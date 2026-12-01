@@ -2,12 +2,25 @@ import { fxT, useFxLanguage } from '@/src/fxLanguage';
 import { Tabs, useRouter } from "expo-router";
 import React from "react";
 import { MetalPanel } from "@/src/components/CrownAuthShell";
-import { Modal, Platform, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
+import { Modal, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { RoomNavigationProvider, useRoomNavigation, type RoomMode } from "@/src/components/RoomNavigation";
 import { Body, Button, Heading, Icon } from "@/src/components/ui";
 import { colors, fonts, interaction, radius, spacing } from "@/src/theme";
+
+// Layered metallic lettering: a lit upper bevel, blue steel face and recessed shadow.
+function EngravedTabLabel({ label, focused, compact }: { label: string; focused: boolean; compact: boolean }) {
+  const size = compact ? 12 : 16;
+  const type = { fontSize: size, lineHeight: size + 5, letterSpacing: compact ? 0.65 : 1.25 };
+  return (
+    <View pointerEvents="none" style={styles.engravedLabelWrap}>
+      <Text accessible={false} importantForAccessibility="no-hide-descendants"
+        style={[styles.engravedLabel, type, styles.engravedBevel, { color: focused ? "#A9CDD9" : "#7597A8" }]}>{label}</Text>
+      <Text style={[styles.engravedLabel, type, { color: focused ? "#B7CDD7" : "#819AA9", textShadowColor: "#020609" }]}>{label}</Text>
+    </View>
+  );
+}
 
 // Classic tabs on every platform: native iOS tabs don't expose the same long-press contract.
 function RoomTabs() {
@@ -31,7 +44,7 @@ function RoomTabs() {
       tabBarStyle: { backgroundColor: "#0C1922", borderTopColor: "#365363", borderTopWidth: 1, paddingTop: 5, paddingHorizontal: Math.max(8, (width - 760) / 2), ...(Platform.OS === "web" ? { height: 60 } : {}) },
       tabBarLabelPosition: width < 440 ? "below-icon" : "beside-icon",
       tabBarItemStyle: { borderRadius: 6, marginHorizontal: 3, marginBottom: 5 },
-      tabBarLabelStyle: { fontFamily: fonts.display, fontSize: 12, letterSpacing: 0.8, textTransform: "uppercase" },
+      tabBarLabel: ({ focused, children }) => <EngravedTabLabel label={children} focused={focused} compact={width < 440} />,
     }}>
       <Tabs.Screen name="room" listeners={{ tabPress: () => { setMode("direct"); setMenuOpen(false); }, tabLongPress: () => setMenuOpen(true) }} options={{ title: "ROOM", tabBarButtonTestID: "tab-room", tabBarAccessibilityLabel: "ROOM. Mantén pulsado para Pública y Multimedia", tabBarIcon: ({ color, focused }) => <View style={{ opacity: focused ? interaction.enabled : interaction.inactive }}><Icon name="video" size={22} color={color} /></View> }} />
       <Tabs.Screen name="meetings" options={{ title: "MEETING", tabBarButtonTestID: "tab-meetings", tabBarIcon: ({ color, focused }) => <View style={{ opacity: focused ? interaction.enabled : interaction.inactive }}><Icon name="calendar" size={22} color={color} /></View> }} />
@@ -86,6 +99,10 @@ const getRoomOptionTextStyle = (tone?: "violet" | "teal" | "amber") => {
 };
 
 const styles = StyleSheet.create({
+  engravedLabelWrap: { position: "relative", justifyContent: "center", alignItems: "center", paddingHorizontal: 2 },
+  engravedLabel: { fontFamily: fonts.display, textAlign: "center", textTransform: "uppercase", textShadowOffset: { width: 0, height: 1.5 }, textShadowRadius: 1 },
+  engravedBevel: { position: "absolute", top: -0.8, left: 2, right: 2, textShadowColor: "#02080D", textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 0 },
+
   closeOnlyXButton: {
     minWidth: 58,
     width: 58,
