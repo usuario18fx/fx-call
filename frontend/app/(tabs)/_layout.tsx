@@ -2,7 +2,7 @@ import { fxT, useFxLanguage } from '@/src/fxLanguage';
 import { Tabs, useRouter } from "expo-router";
 import React from "react";
 import { MetalPanel } from "@/src/components/CrownAuthShell";
-import { Modal, Platform, Pressable, StyleSheet, View } from "react-native";
+import { Modal, Platform, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { RoomNavigationProvider, useRoomNavigation, type RoomMode } from "@/src/components/RoomNavigation";
@@ -14,6 +14,7 @@ function RoomTabs() {
   useFxLanguage();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const { setMode, menuOpen, setMenuOpen } = useRoomNavigation();
   const select = (mode: RoomMode) => {
     setMode(mode);
@@ -24,12 +25,13 @@ function RoomTabs() {
     <Tabs screenOptions={{
       headerShown: false,
       tabBarActiveTintColor: colors.authText,
-      tabBarActiveBackgroundColor: "#102D42",
-      tabBarInactiveBackgroundColor: "#0D1922",
-      tabBarInactiveTintColor: colors.muted,
-      tabBarStyle: { backgroundColor: "#0B151E", borderTopColor: colors.authMetal, ...(Platform.OS === "web" ? { height: 64 } : {}) },
-      tabBarItemStyle: { alignSelf: "center", borderRadius: 6, borderWidth: 1, borderColor: "#31586A", marginHorizontal: 3 },
-      tabBarLabelStyle: { fontFamily: fonts.display, fontSize: 11, letterSpacing: 1, textTransform: "uppercase" },
+      tabBarActiveBackgroundColor: "#19394B",
+      tabBarInactiveBackgroundColor: "transparent",
+      tabBarInactiveTintColor: "#91A7B5",
+      tabBarStyle: { backgroundColor: "#0C1922", borderTopColor: "#365363", borderTopWidth: 1, paddingTop: 5, paddingHorizontal: Math.max(8, (width - 760) / 2), ...(Platform.OS === "web" ? { height: 60 } : {}) },
+      tabBarLabelPosition: width < 440 ? "below-icon" : "beside-icon",
+      tabBarItemStyle: { borderRadius: 6, marginHorizontal: 3, marginBottom: 5 },
+      tabBarLabelStyle: { fontFamily: fonts.display, fontSize: 12, letterSpacing: 0.8, textTransform: "uppercase" },
     }}>
       <Tabs.Screen name="room" listeners={{ tabPress: () => { setMode("direct"); setMenuOpen(false); }, tabLongPress: () => setMenuOpen(true) }} options={{ title: "ROOM", tabBarButtonTestID: "tab-room", tabBarAccessibilityLabel: "ROOM. Mantén pulsado para Pública y Multimedia", tabBarIcon: ({ color, focused }) => <View style={{ opacity: focused ? interaction.enabled : interaction.inactive }}><Icon name="video" size={22} color={color} /></View> }} />
       <Tabs.Screen name="meetings" options={{ title: "MEETING", tabBarButtonTestID: "tab-meetings", tabBarIcon: ({ color, focused }) => <View style={{ opacity: focused ? interaction.enabled : interaction.inactive }}><Icon name="calendar" size={22} color={color} /></View> }} />
