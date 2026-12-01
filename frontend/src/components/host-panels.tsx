@@ -1,9 +1,10 @@
 import { fxT, useFxLanguage } from '@/src/fxLanguage';
 import * as Clipboard from "expo-clipboard";
 import React, { useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, ScrollView, Share, StyleSheet, Text, View } from "react-native";
 
 import { api } from "@/src/api";
+import { MetalPanel } from "@/src/components/CrownAuthShell";
 import { feedback, type FeedbackName } from "@/src/feedback";
 import { Badge, Body, Button, Card, Field, Heading, Icon, Label, MetalTexture, Switch, s, useToast } from "@/src/components/ui";
 import { ACTION_LABEL, EVENT_LABEL, platformIcon, platformLabel, SOURCE_LABEL, timeAgo } from "@/src/privacy/labels";
@@ -20,6 +21,7 @@ export type SecEvent = {
   event_type: string; verified: boolean; verification_status: string; actions: string[]; created_at: string; verified_identity?: string;
 };
 export type Invite = { id: string; name: string; token_hint: string; require_approval: boolean; max_uses: number | null; uses: number; expires_at: string | null; revoked: boolean; state: string; created_at: string };
+export type CreatedInvite = Invite & { url: string };
 export type Settings = Record<"notify_host" | "warn_participant" | "restrict_video_on_capture" | "auto_remove_on_capture" | "block_rejoin_after_removal" | "watermark" | "capture_protection", boolean>;
 
 /** Horizontal chip row — chrome, never wraps. */
@@ -129,7 +131,60 @@ export function EventRow({ e }: { e: SecEvent }) {
 const USES = [{ key: "1", label: "One-time" }, { key: "5", label: "5 uses" }, { key: "25", label: "25 uses" }, { key: "0", label: "Unlimited" }] as const;
 const EXPIRY = [{ key: "15m", label: "15 min" }, { key: "1h", label: "1 hour" }, { key: "1d", label: "1 day" }, { key: "1w", label: "1 week" }, { key: "custom", label: "Custom" }, { key: "never", label: "Never" }] as const;
 
-export function InvitePanel({ roomId, invites, onDone, roomKind = "private", initialExpiry = "1h", initialApproval = true }: { roomId: string; invites: Invite[]; onDone: () => void; roomKind?: "private" | "public"; initialExpiry?: string; initialApproval?: boolean }) {
+function InviteLinkActions({ url, prefix }: { url: string; prefix: string }) {
+  const es = useFxLanguage() === "es";
+  const toast = useToast();
+  const copy = async () => {
+    try {
+      await Clipboard.setStringAsync(url);
+      toast(es ? "Enlace copiado" : "Link copied", "success");
+    } catch {
+      toast(es ? "No se pudo copiar. Selecciona el enlace." : "Could not copy. Select the link to copy it.", "error");
+    }
+  };
+  const share = async () => {
+    try {
+      if (Platform.OS === "web") {
+        if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+          await navigator.share({ title: "FX CALL · Private invitation", url });
+        } else {
+          await Clipboard.setStringAsync(url);
+          toast(es ? "Enlace copiado. Pégalo en Telegram." : "Link copied. Paste it into Telegram.", "success");
+        }
+      } else {
+        await Share.share({ message: url });
+      }
+    } catch (e) {
+      if (e instanceof Error && e.name === "AbortError") return;
+      toast(es ? "No se pudo compartir. Usa Copiar." : "Could not share. Use Copy link.", "error");
+    }
+  };
+  return <View style={styles.linkActions}>
+    <Button testID={prefix + "-copy-button"} compact label={es ? "Copiar" : "Copy link"} icon="copy" variant="secondary" style={{ flex: 1 }} onPress={copy} />
+    <Button testID={prefix + "-share-button"} compact label={es ? "Compartir" : "Share"} icon="share-2" variant="secondary" style={{ flex: 1 }} onPress={share} />
+  </View>;
+}
+
+export function InviteLinkDialog({ invite, onClose }: { invite: CreatedInvite; onClose: () => void }) {
+  const es = useFxLanguage() === "es";
+  return <MetalPanel tone="blue" compact testID="invite-created">
+    <View style={styles.rowBetween}>
+      <Heading size={22} style={{ flex: 1 }}>{es ? "Enlace listo" : "Link ready"}</Heading>
+      <Pressable testID="invite-link-close" accessibilityRole="button" accessibilityLabel={es ? "Cerrar" : "Close"} onPress={onClose} style={styles.linkClose}>
+        <Icon name="x" size={22} color="#B65B50" />
+      </Pressable>
+    </View>
+    <Body>{es ? "Tu invitación está lista para compartir." : "Your invite is ready to share."}</Body>
+    <View style={styles.created}>
+      <Text selectable style={[s.body, { color: colors.onSurfaceSecondary }]} testID="invite-url-text">{invite.url}</Text>
+    </View>
+    <InviteLinkActions url={invite.url} prefix="invite" />
+    <Body style={{ color: colors.muted, fontSize: 12 }}>{es ? "El enlace estará disponible en esta sesión. Compártelo solo con tu invitado." : "This link stays available during this session. Share it only with your guest."}</Body>
+    <Button testID="invite-link-done" compact label={es ? "Listo" : "Done"} variant="ghost" onPress={onClose} />
+  </MetalPanel>;
+}
+
+export function InvitePanel({ roomId, invites, onDone, onCreated, sessionLinks, onRevoked, roomKind = "private", initialExpiry = "1h", initialApproval = true }: { roomId: string; invites: Invite[]; onDone: () => void; onCreated: (invite: CreatedInvite) => void; sessionLinks: Record<string, string>; onRevoked: (id: string) => void; roomKind?: "private" | "public"; initialExpiry?: string; initialApproval?: boolean }) {
   useFxLanguage();
   const toast = useToast();
   const [name, setName] = useState("");
@@ -137,17 +192,16 @@ export function InvitePanel({ roomId, invites, onDone, roomKind = "private", ini
   const [uses, setUses] = useState<string>("1");
   const [expiry, setExpiry] = useState<string>(initialExpiry);
   const [hours, setHours] = useState("48");
-  const [created, setCreated] = useState<{ url: string; name: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
   const create = async () => {
     setBusy(true);
     try {
       const custom = expiry === "custom" ? new Date(Date.now() + Math.max(1, Number(hours) || 1) * 3600_000).toISOString() : undefined;
-      const r = await api<{ url: string; name: string }>(`/rooms/${roomId}/invites`, {
+      const r = await api<CreatedInvite>(`/rooms/${roomId}/invites`, {
         body: { name: name.trim() || "Guest invitation", require_approval: approval, max_uses: uses === "0" ? null : Number(uses), expires: expiry, custom_expires_at: custom },
       });
-      setCreated(r);
+      onCreated(r);
       setName("");
       onDone();
       feedback("success");
@@ -159,9 +213,14 @@ export function InvitePanel({ roomId, invites, onDone, roomKind = "private", ini
   };
 
   const revoke = async (id: string) => {
-    await api(`/rooms/${roomId}/invites/${id}/revoke`, { body: {} }).catch((e) => toast(e.message, "error"));
-    feedback("warning");
-    onDone();
+    try {
+      await api(`/rooms/${roomId}/invites/${id}/revoke`, { body: {} });
+      onRevoked(id);
+      feedback("warning");
+      onDone();
+    } catch (e: any) {
+      toast(e.message, "error");
+    }
   };
 
   return (
@@ -181,16 +240,7 @@ export function InvitePanel({ roomId, invites, onDone, roomKind = "private", ini
           <Switch testID="invite-approval-switch" value={approval} onValueChange={setApproval} trackColor={{ true: colors.brandPrimary, false: colors.surfaceTertiary }} thumbColor={colors.onSurfaceSecondary} />
         </View>
         <Button testID="invite-create-button" label="Generate secure link" icon="link-2" loading={busy} onPress={create} />
-        {created ? (
-          <View style={styles.created} testID="invite-created">
-            <Label color={colors.onBrandTertiary}>Copy now — for security this link is shown only once</Label>
-            <Text selectable style={[s.body, { color: colors.onSurfaceSecondary }]} testID="invite-url-text">{created.url}</Text>
-            <Button testID="invite-copy-button" compact label="Copy link" icon="copy" variant="secondary" onPress={async () => {
-              await Clipboard.setStringAsync(created.url);
-              toast("Invitation link copied", "success");
-            }} />
-          </View>
-        ) : null}
+
       </Card>
       <Label>{fxT("Invitations")}</Label>
       {invites.length === 0 ? <Body style={{ color: colors.muted }}>No invitations yet.</Body> : null}
@@ -203,6 +253,10 @@ export function InvitePanel({ roomId, invites, onDone, roomKind = "private", ini
           <Label>
             {i.max_uses ? `${i.uses}/${i.max_uses} used` : `${i.uses} used · unlimited`} · {i.expires_at ? `expires ${new Date(i.expires_at).toLocaleString()}` : "never expires"} · {i.require_approval ? "approval required" : "auto-admit"}
           </Label>
+          {i.state === "valid" && !i.revoked && (!i.expires_at || new Date(i.expires_at).getTime() > Date.now()) && sessionLinks[i.id] ? <View style={styles.created}>
+            <Text selectable testID={`invite-link-${i.id}`} style={[s.body, { color: colors.onSurfaceSecondary }]}>{sessionLinks[i.id]}</Text>
+            <InviteLinkActions url={sessionLinks[i.id]} prefix={`invite-row-${i.id}`} />
+          </View> : null}
           {!i.revoked ? <Button testID={`invite-revoke-${i.id}`} compact label="Revoke" variant="ghost" icon="ban" onPress={() => revoke(i.id)} /> : null}
         </Card>
       ))}
@@ -269,6 +323,8 @@ const styles = StyleSheet.create({
   event: { flexDirection: "row", gap: spacing.md, paddingVertical: spacing.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.divider },
   dot: { width: 10, height: 10, borderRadius: 5, marginTop: 6 },
   eventTitle: { fontFamily: fonts.display, fontSize: 18, letterSpacing: 1.5 },
-  created: { gap: spacing.sm, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.brandTertiary },
+  created: { gap: spacing.sm, padding: spacing.md, borderRadius: 6, borderWidth: 1, borderColor: "#365363", backgroundColor: "rgba(2,12,20,0.35)" },
+  linkActions: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
+  linkClose: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   settingRow: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.divider },
 });
