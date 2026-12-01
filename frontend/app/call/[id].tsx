@@ -347,8 +347,9 @@ function ActiveCallScreen() {
       {chrome ? (
         <>
           <Animated.View entering={FadeIn} style={[styles.topBar, { paddingTop: insets.top + spacing.sm }]}>
-            <View style={{ flex: 1 }}>
-              <Heading size={18} testID="call-room-title">{me.data?.room.title}</Heading>
+            <MetalTexture opacity={0.48} radius={0} />
+            <View style={{ width: "100%", minWidth: 0 }}>
+              <Heading size={16} style={{ letterSpacing: 1 }} testID="call-room-title">{me.data?.room.title}</Heading>
               <View style={{ flexDirection: "row", gap: spacing.xs, marginTop: 4, flexWrap: "wrap" }}>
                 <Badge label={`${n}/25 in call`} tone="neutral" icon="users" />
                 {cameraRequired ? <Badge label="Cámara obligatoria · pausa máx. 3 min" tone="neutral" icon="video" /> : null}
@@ -357,11 +358,13 @@ function ActiveCallScreen() {
                 <Badge testID="shield-status-badge" label={Platform.OS === "web" ? "Capture detection unavailable" : "Capture protection requested"} tone={Platform.OS === "web" ? "neutral" : "success"} icon="shield" />
               </View>
             </View>
+            <View style={styles.topActions}>
             {publicRoom ? <Button testID="camera-audience-open" label="Audiencia de mi cámara" compact variant="secondary" icon="users" onPress={() => setAudienceOpen(true)} /> : null}
-            {Platform.OS === "web" ? <IconButton testID="attention-lock-button" label={attention.state?.choice === "open" ? "Modo privado desactivado. Cambiar consentimiento" : "Modo privado. Cambiar consentimiento"} icon={attention.state?.choice === "open" ? "lock-open" : "lock"} active={attention.state?.choice === "private"} disabled={!attention.state} onPress={() => setConsentOpen(true)} /> : null}
-            <IconButton testID="toggle-sound-button" label="Sound" icon={prefs.sound ? "volume-2" : "volume-x"} active={prefs.sound} disabled={!feedbackReady} onPress={toggleSound} />
-            <IconButton testID="toggle-haptic-button" label="Vibration" icon={prefs.haptic ? "bell" : "bell-off"} active={prefs.haptic} disabled={!feedbackReady} onPress={toggleHaptic} />
+            {Platform.OS === "web" ? <IconButton testID="attention-lock-button" size={44} label={attention.state?.choice === "open" ? "Modo privado desactivado. Cambiar consentimiento" : "Modo privado. Cambiar consentimiento"} icon={attention.state?.choice === "open" ? "lock-open" : "lock"} active={attention.state?.choice === "private"} disabled={!attention.state} onPress={() => setConsentOpen(true)} /> : null}
+            <IconButton testID="toggle-sound-button" size={44} label="Sound" icon={prefs.sound ? "volume-2" : "volume-x"} active={prefs.sound} disabled={!feedbackReady} onPress={toggleSound} />
+            <IconButton testID="toggle-haptic-button" size={44} label="Vibration" icon={prefs.haptic ? "bell" : "bell-off"} active={prefs.haptic} disabled={!feedbackReady} onPress={toggleHaptic} />
             {isHost ? <Button testID="call-dashboard-button" compact label="Security" icon="shield-alert" variant="secondary" onPress={() => router.push(`/host/${id}`)} /> : null}
+            </View>
           </Animated.View>
 
           <Animated.View entering={FadeInDown} style={[
@@ -427,7 +430,8 @@ const styles = StyleSheet.create({
   tileLabel: { position: "absolute", left: spacing.sm, bottom: spacing.sm, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: colors.scrim, paddingHorizontal: spacing.sm, height: 26, borderRadius: radius.pill, maxWidth: "90%" },
   tileName: { fontFamily: fonts.text, fontSize: 12, color: colors.onSurfaceSecondary, flexShrink: 1 },
   strip: { position: "absolute", bottom: 110, left: 0, right: 0, flexGrow: 0 },
-  topBar: { position: "absolute", top: 0, left: 0, right: 0, flexDirection: "row", alignItems: "flex-start", gap: spacing.sm, flexWrap: "wrap", paddingHorizontal: spacing.lg, paddingBottom: spacing.md, backgroundColor: colors.scrim },
+  topBar: { position: "absolute", top: 0, left: 0, right: 0, gap: spacing.xs, paddingHorizontal: spacing.sm, paddingBottom: spacing.sm, backgroundColor: colors.scrim },
+  topActions: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", gap: spacing.xs },
   controls: { position: "absolute", alignSelf: "center", flexDirection: "row", gap: spacing.sm, padding: spacing.sm, borderRadius: radius.pill, backgroundColor: colors.surfaceTertiary, borderWidth: 1, borderColor: colors.border, flexWrap: "wrap", justifyContent: "center", maxWidth: "94%" },
   pauseNotice: { position: "absolute", alignSelf: "center", maxWidth: "94%", padding: spacing.md, gap: spacing.xs, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.privacyAttention, borderRadius: radius.md },
   audienceScrim: { flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: colors.scrim, padding: spacing.lg },
