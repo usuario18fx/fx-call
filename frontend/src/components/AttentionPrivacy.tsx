@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { AccessibilityInfo, Animated, Modal, ScrollView, StyleSheet, View } from "react-native";
 
-import { Body, Button, Heading, Label } from "./ui";
+import { Body, Button, Heading, Label, MetalTexture } from "./ui";
 import { colors, radius, spacing } from "@/src/theme";
 
 /** Thin chevron corner accents, not an opaque mask: video stays visible. */
@@ -40,6 +40,7 @@ export function AttentionConsent({ visible, saving, error, onChoose, onClose }: 
   return <Modal visible={visible} transparent animationType="fade" onRequestClose={() => { if (!saving) onClose(); }}>
     <View style={styles.scrim}>
       <ScrollView style={styles.dialog} contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }} accessibilityViewIsModal testID="attention-consent">
+        <MetalTexture opacity={0.78} />
         <Heading size={20}>Tu privacidad</Heading>
         <Body>¿Aceptas que otros puedan compartir lo que aparece en esta videollamada?</Body>
         <Body>Esto puede incluir tu imagen y el contenido visible. FX CALL no puede impedir todas las capturas o grabaciones externas.</Body>
