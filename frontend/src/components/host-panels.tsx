@@ -193,6 +193,29 @@ export function InvitePanel({ roomId, invites, onDone, onCreated, sessionLinks, 
   const [expiry, setExpiry] = useState<string>(initialExpiry);
   const [hours, setHours] = useState("48");
   const [busy, setBusy] = useState(false);
+  const [editId, setEditId] = useState<string | null>(null);
+  const [editMinutes, setEditMinutes] = useState("15");
+  const [expiryBusy, setExpiryBusy] = useState(false);
+
+  const saveExpiry = async (id: string) => {
+    const minutes = Number(editMinutes);
+    if (!Number.isInteger(minutes) || minutes < 1 || minutes > 525600) {
+      toast(fxT("Introduce una duración válida en minutos."), "error");
+      return;
+    }
+    setExpiryBusy(true);
+    try {
+      await api(`/rooms/${roomId}/invites/${id}/expiry`, { body: { expires_at: new Date(Date.now() + minutes * 60000).toISOString() } });
+      setEditId(null);
+      onDone();
+      feedback("success");
+      toast(fxT("Vigencia actualizada"), "success");
+    } catch (e: any) {
+      toast(e.message, "error");
+    } finally {
+      setExpiryBusy(false);
+    }
+  };
 
   const create = async () => {
     setBusy(true);
@@ -257,6 +280,15 @@ export function InvitePanel({ roomId, invites, onDone, onCreated, sessionLinks, 
             <Text selectable testID={`invite-link-${i.id}`} style={[s.body, { color: colors.onSurfaceSecondary }]}>{sessionLinks[i.id]}</Text>
             <InviteLinkActions url={sessionLinks[i.id]} prefix={`invite-row-${i.id}`} />
           </View> : null}
+          {!i.revoked ? <Button testID={`invite-edit-${i.id}`} compact label={fxT("Editar vigencia")} variant="secondary" icon="clock" onPress={() => { setEditId(i.id); setEditMinutes("15"); }} /> : null}
+          {!i.revoked && editId === i.id ? (
+            <View style={{ gap: spacing.sm }}>
+              <ChipRow options={[{ key: "5", label: "5 min" }, { key: "15", label: "15 min" }, { key: "60", label: fxT("1 hora") }]} value={editMinutes} onChange={setEditMinutes} testPrefix="invite-edit-expiry" tone="studio" />
+              <Field testID={`invite-minutes-${i.id}`} label={fxT("Expira en (minutos)")} value={editMinutes} onChangeText={(t) => setEditMinutes(t.replace(/\D/g, "").slice(0, 6))} keyboardType="number-pad" />
+              <Button testID={`invite-save-expiry-${i.id}`} label={fxT("Guardar vigencia")} loading={expiryBusy} onPress={() => saveExpiry(i.id)} />
+              <Button testID={`invite-cancel-expiry-${i.id}`} compact label={fxT("Cancelar")} variant="ghost" onPress={() => setEditId(null)} />
+            </View>
+          ) : null}
           {!i.revoked ? <Button testID={`invite-revoke-${i.id}`} compact label="Revoke" variant="ghost" icon="ban" onPress={() => revoke(i.id)} /> : null}
         </Card>
       ))}
