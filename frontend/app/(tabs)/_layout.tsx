@@ -1,150 +1,250 @@
 import { fxT, useFxLanguage } from '@/src/fxLanguage';
 import { Tabs, useRouter } from "expo-router";
 import React from "react";
-import { MetalPanel } from "@/src/components/CrownAuthShell";
-import { Modal, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { 
+  Modal, 
+  Platform, 
+  Pressable, 
+  StyleSheet, 
+  Text, 
+  View, 
+  useWindowDimensions 
+} from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { RoomNavigationProvider, useRoomNavigation, type RoomMode } from "@/src/components/RoomNavigation";
-import { Body, Button, Heading, Icon, MetalTexture } from "@/src/components/ui";
-import { colors, fonts, interaction, radius, spacing } from "@/src/theme";
+import { Button, Heading, Icon } from "@/src/components/ui";
 
-// Layered metallic lettering: a lit upper bevel, blue steel face and recessed shadow.
-function EngravedTabLabel({ label, focused, compact }: { label: string; focused: boolean; compact: boolean }) {
-  const size = compact ? 12 : 16;
-  const type = { fontSize: size, lineHeight: size + 5, letterSpacing: compact ? 0.65 : 1.25 };
+function ModernTabLabel({ label, focused, compact }: { label: string; focused: boolean; compact: boolean }) {
+  const size = compact ? 11 : 13;
   return (
-    <View pointerEvents="none" style={styles.engravedLabelWrap}>
-      <Text accessible={false} importantForAccessibility="no-hide-descendants"
-        style={[styles.engravedLabel, type, styles.engravedBevel, { color: focused ? "#A9CDD9" : "#7597A8" }]}>{label}</Text>
-      <Text style={[styles.engravedLabel, type, { color: focused ? "#B7CDD7" : "#819AA9", textShadowColor: "#020609" }]}>{label}</Text>
+    <View style={styles.tabLabelContainer}>
+      <Text
+        style={[
+          styles.tabLabelText,
+          {
+            fontSize: size,
+            color: focused ? "#38BDF8" : "#8EA2B0",
+            fontWeight: focused ? "800" : "600",
+            letterSpacing: compact ? 0.8 : 1.2,
+          },
+        ]}
+      >{label}</Text>
+      {focused ? <View style={styles.tabActiveDot} /> : null}
     </View>
   );
 }
 
-// Classic tabs on every platform: native iOS tabs don't expose the same long-press contract.
 function RoomTabs() {
   useFxLanguage();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const { setMode, menuOpen, setMenuOpen } = useRoomNavigation();
-  const select = (mode: RoomMode) => {
-    setMode(mode);
+  const { mode, setMode, menuOpen, setMenuOpen } = useRoomNavigation();
+
+  const select = (newMode: RoomMode) => {
+    setMode(newMode);
     setMenuOpen(false);
     router.navigate("/(tabs)/room");
   };
-  return <>
-    <Tabs screenOptions={{
-      headerShown: false,
-      tabBarActiveTintColor: colors.authText,
-      tabBarActiveBackgroundColor: "rgba(38,87,117,0.48)",
-      tabBarBackground: () => <MetalTexture opacity={0.72} radius={0} />,
-      tabBarInactiveBackgroundColor: "transparent",
-      tabBarInactiveTintColor: "#91A7B5",
-      tabBarStyle: { backgroundColor: "#0C1922", borderTopColor: "#365363", borderTopWidth: 1, paddingTop: 5, paddingHorizontal: Math.max(8, (width - 760) / 2), ...(Platform.OS === "web" ? { height: 60 } : {}) },
-      tabBarLabelPosition: width < 440 ? "below-icon" : "beside-icon",
-      tabBarItemStyle: { borderRadius: 6, marginHorizontal: 3, marginBottom: 5 },
-      tabBarLabel: ({ focused, children }) => <EngravedTabLabel label={children} focused={focused} compact={width < 440} />,
-    }}>
-      <Tabs.Screen name="room" listeners={{ tabPress: () => { setMode("direct"); setMenuOpen(false); }, tabLongPress: () => setMenuOpen(true) }} options={{ title: "ROOM", tabBarButtonTestID: "tab-room", tabBarAccessibilityLabel: "ROOM. Mantén pulsado para Pública y Multimedia", tabBarIcon: ({ color, focused }) => <View style={{ opacity: focused ? interaction.enabled : interaction.inactive }}><Icon name="video" size={22} color={color} /></View> }} />
-      <Tabs.Screen name="meetings" options={{ title: "MEETING", tabBarButtonTestID: "tab-meetings", tabBarIcon: ({ color, focused }) => <View style={{ opacity: focused ? interaction.enabled : interaction.inactive }}><Icon name="calendar" size={22} color={color} /></View> }} />
-      <Tabs.Screen name="account" options={{ title: "ACCOUNT", tabBarButtonTestID: "tab-account", tabBarIcon: ({ color, focused }) => <View style={{ opacity: focused ? interaction.enabled : interaction.inactive }}><Icon name="circle-user-round" size={22} color={color} /></View> }} />
-    </Tabs>
-    <Modal visible={menuOpen} transparent animationType="fade" onRequestClose={() => setMenuOpen(false)}>
-      <View style={styles.overlay}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Cerrar opciones de ROOM" onPress={() => setMenuOpen(false)} style={StyleSheet.absoluteFill} />
-        <View accessibilityViewIsModal style={[styles.sheet, { marginBottom: Math.max(insets.bottom, spacing.lg) }]} testID="room-mode-menu">
-          <MetalPanel tone="gray">
-          <View style={styles.heading}><Heading size={22}>ROOM</Heading><Button testID="close-room-menu" label={fxT("Cerrar")} compact variant="ghost" icon="x" onPress={() => setMenuOpen(false)} /></View>
-          <Body style={{ color: colors.muted }}>{fxT("Elige tu espacio")}</Body>
-          <Button testID="room-mode-direct" label={fxT("Videollamada 1 a 1")} icon="video" variant="secondary" onPress={() => select("direct")} />
-          <Button testID="room-mode-public" label={fxT("Pública · lista de espera")} icon="users" variant="secondary" onPress={() => select("public")} />
-          <Button testID="room-mode-multimedia" label={fxT("Multimedia")} icon="images" variant="secondary" onPress={() => select("multimedia")} />
-          </MetalPanel>
+
+  return (
+    <>
+      <Tabs
+        screenOptions={{
+          headerShown: false,
+          tabBarActiveTintColor: "#38BDF8",
+          tabBarInactiveTintColor: "#6F8898",
+          tabBarStyle: {
+            backgroundColor: "#070E14",
+            borderTopColor: "rgba(56, 189, 248, 0.2)",
+            borderTopWidth: 1,
+            paddingTop: 8,
+            paddingBottom: Math.max(insets.bottom, 8),
+            height: Platform.OS === "web" ? 64 : 64 + insets.bottom,
+            paddingHorizontal: Math.max(16, (width - 760) / 2),
+            shadowColor: "#000",
+            shadowOffset: { width: 0, height: -4 },
+            shadowOpacity: 0.5,
+            shadowRadius: 12,
+            elevation: 10,
+          },
+          tabBarItemStyle: {
+            borderRadius: 12,
+            marginHorizontal: 4,
+            paddingVertical: 4,
+          },
+        }}
+      >
+        <Tabs.Screen
+          name="room"
+          listeners={{
+            tabPress: () => {
+              setMode("direct");
+              setMenuOpen(false);
+            },
+            tabLongPress: () => setMenuOpen(true),
+          }}
+          options={{
+            title: "ROOM",
+            tabBarButtonTestID: "tab-room",
+            tabBarAccessibilityLabel: "ROOM · Presiona para videollamada o mantén pulsado para modos",
+            tabBarLabel: ({ focused }) => (
+              <ModernTabLabel label="ROOM" focused={focused} compact={width < 440} />
+            ),
+            tabBarIcon: ({ color, focused }) => (
+              <View style={[styles.iconWrap, focused ? styles.iconWrapActive : null]}><Icon name="video" size={20} color={focused ? "#38BDF8" : color} /></View>
+            ),
+          }}
+        />
+
+        <Tabs.Screen
+          name="meetings"
+          options={{
+            title: "MEETING",
+            tabBarButtonTestID: "tab-meetings",
+            tabBarLabel: ({ focused }) => (
+              <ModernTabLabel label="MEETING" focused={focused} compact={width < 440} />
+            ),
+            tabBarIcon: ({ color, focused }) => (
+              <View style={[styles.iconWrap, focused ? styles.iconWrapActive : null]}><Icon name="calendar" size={20} color={focused ? "#38BDF8" : color} /></View>
+            ),
+          }}
+        />
+
+        <Tabs.Screen
+          name="account"
+          options={{
+            title: "ACCOUNT",
+            tabBarButtonTestID: "tab-account",
+            tabBarLabel: ({ focused }) => (
+              <ModernTabLabel label="ACCOUNT" focused={focused} compact={width < 440} />
+            ),
+            tabBarIcon: ({ color, focused }) => (
+              <View style={[styles.iconWrap, focused ? styles.iconWrapActive : null]}><Icon name="circle-user-round" size={20} color={focused ? "#38BDF8" : color} /></View>
+            ),
+          }}
+        />
+      </Tabs>
+
+      {/* Modal selector de espacio */}
+      <Modal
+        visible={menuOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setMenuOpen(false)}
+      >
+        <View style={styles.overlay}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Cerrar opciones de ROOM"
+            onPress={() => setMenuOpen(false)}
+            style={StyleSheet.absoluteFill}
+          />
+          <View style={[styles.sheet, { marginBottom: Math.max(insets.bottom, 24) }]} testID="room-mode-menu">
+            <LinearGradient
+              colors={["#0F2230", "#09131C", "#060A0E"]}
+              style={styles.modalGradient}
+            >
+              <View style={styles.headingRow}>
+                <View>
+                  <Text style={styles.modalSubHeader}>FX CALL · QUANTUM CHAMBERS</Text>
+                  <Heading size={20} style={{ color: "#F8FAFC" }}>{fxT("Seleccionar Espacio")}</Heading>
+                </View>
+                <Button
+                  testID="close-room-menu"
+                  label={fxT("Cerrar")}
+                  compact
+                  variant="ghost"
+                  icon="x"
+                  onPress={() => setMenuOpen(false)}
+                />
+              </View>
+
+              <View style={styles.optionsList}>
+                <Pressable
+                  onPress={() => select("direct")}
+                  style={[
+                    styles.modeOptionCard,
+                    mode === "direct" ? styles.modeOptionCardActive : null,
+                  ]}
+                >
+                  <View style={[styles.modeIconBox, { backgroundColor: "rgba(56, 189, 248, 0.15)" }]}>
+                    <Icon name="video" size={22} color="#38BDF8" />
+                  </View>
+                  <View style={styles.modeTextCol}>
+                    <Text style={styles.modeTitle}>{fxT("Videollamada 1 a 1")}</Text>
+                    <Text style={styles.modeDescription}>{fxT("Cifrado cuántico de extremo a extremo")}</Text>
+                  </View>
+                </Pressable>
+
+                <Pressable
+                  onPress={() => select("public")}
+                  style={[
+                    styles.modeOptionCard,
+                    mode === "public" ? styles.modeOptionCardActive : null,
+                  ]}
+                >
+                  <View style={[styles.modeIconBox, { backgroundColor: "rgba(52, 211, 153, 0.15)" }]}>
+                    <Icon name="users" size={22} color="#34D399" />
+                  </View>
+                  <View style={styles.modeTextCol}>
+                    <Text style={styles.modeTitle}>{fxT("Pública · Sala de Espera")}</Text>
+                    <Text style={styles.modeDescription}>{fxT("Control de acceso, cola y lobby de admisión")}</Text>
+                  </View>
+                </Pressable>
+
+                <Pressable
+                  onPress={() => select("multimedia")}
+                  style={[
+                    styles.modeOptionCard,
+                    mode === "multimedia" ? styles.modeOptionCardActive : null,
+                  ]}
+                >
+                  <View style={[styles.modeIconBox, { backgroundColor: "rgba(168, 85, 247, 0.15)" }]}>
+                    <Icon name="images" size={22} color="#C084FC" />
+                  </View>
+                  <View style={styles.modeTextCol}>
+                    <Text style={styles.modeTitle}>{fxT("Multimedia Studio")}</Text>
+                    <Text style={styles.modeDescription}>{fxT("Compartir pantalla 4K, decks y pizarra interactiva")}</Text>
+                  </View>
+                </Pressable>
+              </View>
+            </LinearGradient>
+          </View>
         </View>
-      </View>
-    </Modal>
-  </>;
+      </Modal>
+    </>
+  );
 }
 
 export default function TabsLayout() {
-  return <RoomNavigationProvider><RoomTabs /></RoomNavigationProvider>;
+  return (
+    <RoomNavigationProvider>
+      <RoomTabs />
+    </RoomNavigationProvider>
+  );
 }
 
-
-const getRoomOptionToneStyle = (tone?: "violet" | "teal" | "amber") => {
-  switch (tone) {
-    case "violet":
-      return styles.roomOptionViolet;
-    case "teal":
-      return styles.roomOptionTeal;
-    case "amber":
-      return styles.roomOptionAmber;
-    default:
-      return null;
-  }
-};
-
-const getRoomOptionTextStyle = (tone?: "violet" | "teal" | "amber") => {
-  switch (tone) {
-    case "violet":
-      return styles.roomOptionTextViolet;
-    case "teal":
-      return styles.roomOptionTextTeal;
-    case "amber":
-      return styles.roomOptionTextAmber;
-    default:
-      return null;
-  }
-};
-
 const styles = StyleSheet.create({
-  engravedLabelWrap: { position: "relative", justifyContent: "center", alignItems: "center", paddingHorizontal: 2 },
-  engravedLabel: { fontFamily: fonts.display, textAlign: "center", textTransform: "uppercase", textShadowOffset: { width: 0, height: 1.5 }, textShadowRadius: 1 },
-  engravedBevel: { position: "absolute", top: -0.8, left: 2, right: 2, textShadowColor: "#02080D", textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 0 },
-
-  closeOnlyXButton: {
-    minWidth: 58,
-    width: 58,
-    paddingHorizontal: 0,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  closeOnlyXText: {
-    color: "#9F3A32",
-    fontSize: 28,
-    lineHeight: 28,
-    fontWeight: "700",
-    letterSpacing: 0.4,
-  },
-  roomOptionViolet: {
-    borderColor: "rgba(153, 92, 255, 0.65)",
-    backgroundColor: "rgba(52, 14, 84, 0.58)",
-  },
-  roomOptionTeal: {
-    borderColor: "rgba(67, 208, 190, 0.65)",
-    backgroundColor: "rgba(9, 73, 72, 0.58)",
-  },
-  roomOptionAmber: {
-    borderColor: "rgba(212, 158, 70, 0.65)",
-    backgroundColor: "rgba(84, 52, 10, 0.58)",
-  },
-  roomOptionTextViolet: {
-    color: "#F2E8FF",
-  },
-  roomOptionTextTeal: {
-    color: "#DFFCF8",
-  },
-  roomOptionTextAmber: {
-    color: "#FFF1D1",
-  },
-
-  overlay: { flex: 1, justifyContent: "flex-end", alignItems: "center", backgroundColor: colors.scrim, paddingHorizontal: spacing.lg },
-  sheet: { width: "100%", maxWidth: 480, backgroundColor: "transparent", borderRadius: 6 },
-  heading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md },
+  tabLabelContainer: { alignItems: "center", justifyContent: "center", marginTop: 2 },
+  tabLabelText: { textTransform: "uppercase" },
+  tabActiveDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: "#38BDF8", marginTop: 3 },
+  iconWrap: { width: 32, height: 32, borderRadius: 8, alignItems: "center", justifyContent: "center" },
+  iconWrapActive: { backgroundColor: "rgba(56, 189, 248, 0.12)" },
+  overlay: { flex: 1, justifyContent: "flex-end", alignItems: "center", backgroundColor: "rgba(0, 0, 0, 0.75)", paddingHorizontal: 16 },
+  sheet: { width: "100%", maxWidth: 500, borderRadius: 20, overflow: "hidden", borderWidth: 1, borderColor: "rgba(56, 189, 248, 0.3)", elevation: 20 },
+  modalGradient: { padding: 20 },
+  headingRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 16 },
+  modalSubHeader: { fontSize: 9, fontWeight: "800", color: "#38BDF8", letterSpacing: 2, marginBottom: 2 },
+  optionsList: { gap: 10 },
+  modeOptionCard: { flexDirection: "row", alignItems: "center", padding: 12, borderRadius: 14, backgroundColor: "rgba(14, 25, 36, 0.8)", borderWidth: 1, borderColor: "rgba(255, 255, 255, 0.08)" },
+  modeOptionCardActive: { borderColor: "rgba(56, 189, 248, 0.6)", backgroundColor: "rgba(14, 38, 56, 0.9)" },
+  modeIconBox: { width: 44, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center", marginRight: 12 },
+  modeTextCol: { flex: 1 },
+  modeTitle: { fontSize: 14, fontWeight: "700", color: "#F1F5F9", marginBottom: 2 },
+  modeDescription: { fontSize: 11, color: "#94A3B8" },
 });
 
-export const unstable_settings = {
-  initialRouteName: "room",
-};
+export const unstable_settings = { initialRouteName: "room" };
