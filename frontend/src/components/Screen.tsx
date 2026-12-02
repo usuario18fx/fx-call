@@ -49,7 +49,7 @@ export function Screen({ title, subtitle, headerBottom, inlineHeaderNavigation =
             <Icon name="chevron-left" size={24} color={colors.authSoftText} />
           </Pressable>
         ) : null}
-        {mainTab ? <View style={[styles.identity, inlineNav && styles.inlineIdentity]}><FxHomeCrown /></View> : <View style={styles.identity}>
+        {mainTab ? <View style={inlineNav ? styles.inlineIdentity : styles.identity}><FxHomeCrown /></View> : <View style={styles.identity}>
           {title ? <>
             <Label color="#7697AA" style={styles.brand}>FX CALL</Label>
             <Heading size={width < 440 ? 25 : 32} style={styles.title}>{title}</Heading>
@@ -124,8 +124,8 @@ const styles = StyleSheet.create({
   header: { backgroundColor: "#0C1922", borderBottomWidth: 1, borderBottomColor: "#365363", paddingBottom: spacing.md, paddingHorizontal: spacing.lg, overflow: "hidden" },
   headerInner: { width: "100%", alignSelf: "center", flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 64 },
   identity: { flex: 1, minWidth: 0, gap: 2 },
-  inlineIdentity: { flex: 0, flexShrink: 0, width: 88 },
-  inlineNavigation: { flex: 1, minWidth: 0, justifyContent: "center" },
+  inlineIdentity: { flexGrow: 0, flexShrink: 0, flexBasis: 88, width: 88, minWidth: 88, alignItems: "center", justifyContent: "center" },
+  inlineNavigation: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, marginLeft: 12, marginRight: 12, justifyContent: "center" },
   homeButton: { width: 88, height: 68, alignItems: "center", justifyContent: "center", alignSelf: "flex-start", backgroundColor: "transparent" },
   homeCrown: { width: 82, height: 65, backgroundColor: "transparent" },
   brand: { fontSize: 10, letterSpacing: 3 },
