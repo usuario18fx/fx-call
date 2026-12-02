@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import React, { useEffect, useState } from "react";
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { type PrivateProfileInfo } from "@/src/auth";
 import { useFxLanguage } from "@/src/fxLanguage";
 import { CrownField } from "@/src/components/CrownAuthShell";
@@ -18,11 +18,18 @@ function CenteredList({ label, options, selected, limit = 1, onAccept, es, testI
   onAccept: (value: string[]) => void; es: boolean; testID: string;
 }) {
   const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (Platform.OS !== "web" || !open || typeof document === "undefined") return;
+    const sheet = document.createElement("style");
+    sheet.textContent = '[data-testid="fx-profile-picker-scroll"] { scrollbar-width: thin; scrollbar-color: #416b82 #081722; } [data-testid="fx-profile-picker-scroll"]::-webkit-scrollbar { width: 5px; } [data-testid="fx-profile-picker-scroll"]::-webkit-scrollbar-track { background: #081722; } [data-testid="fx-profile-picker-scroll"]::-webkit-scrollbar-thumb { background: #416b82; border-radius: 5px; }';
+    document.head.appendChild(sheet);
+    return () => { sheet.remove(); };
+  }, [open]);
   const [draft, setDraft] = useState<string[]>([]);
   const toggle = (item: string) => setDraft(old => old.includes(item)
     ? old.filter(v => v !== item)
     : limit === 1 ? [item] : old.length < limit ? [...old, item] : old);
-  return <>
+  return <View style={{ flexGrow: 1, flexShrink: 1, minWidth: 0, gap: 5 }}>
     <Label>{label}</Label>
     <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label}
       onPress={() => { setDraft([...selected]); setOpen(true); }}
@@ -42,13 +49,13 @@ function CenteredList({ label, options, selected, limit = 1, onAccept, es, testI
               <Icon name="x" size={20} color="#B65B50" />
             </Pressable>
           </View>
-          <ScrollView style={{ flexGrow: 0, maxHeight: 340 }} contentContainerStyle={{ paddingVertical: 6 }} keyboardShouldPersistTaps="handled">
+          <ScrollView testID="fx-profile-picker-scroll" style={{ flexGrow: 0, maxHeight: 300 }} contentContainerStyle={{ paddingVertical: 4 }} showsVerticalScrollIndicator={options.length > 7} keyboardShouldPersistTaps="handled">
             {options.map(item => {
               const checked = draft.includes(item);
               const disabled = limit > 1 && draft.length >= limit && !checked;
               return <Pressable key={item} testID={testID + "-option-" + item}
                 accessibilityRole="checkbox" accessibilityState={{ checked, disabled }}
-                disabled={disabled} onPress={() => toggle(item)} style={styles.option}>
+                disabled={disabled} onPress={() => toggle(item)} style={[styles.option, checked && styles.selectedOption]}>
                 <View style={{ width: 24 }} />
                 <Body style={{ flex: 1, textAlign: "center", color: disabled ? "#657A85" : checked ? "#E7E6E0" : "#B7CBD4" }}>{item}</Body>
                 <View style={{ width: 24 }}>{checked ? <Icon name="check" size={21} color="#43B879" /> : null}</View>
@@ -68,7 +75,7 @@ function CenteredList({ label, options, selected, limit = 1, onAccept, es, testI
         </View>
       </View>
     </Modal>
-  </>;
+  </View>;
 }
 
 export function FxProfileInfo({ value, onChange }: { value: PrivateProfileInfo; onChange: (v: PrivateProfileInfo) => void }) {
@@ -79,20 +86,24 @@ export function FxProfileInfo({ value, onChange }: { value: PrivateProfileInfo; 
       <Icon name="lock" color="#C3A369" size={17} />
     </View>
     <Body style={{ fontSize: 12, color: "#9DB5C1" }}>{es ? "Opcional · solo tú puedes ver esta información." : "Optional · only you can see this info."}</Body>
+    <View style={styles.twoFields}>
     <CenteredList testID="profile-age" label={es ? "EDAD" : "AGE"} es={es} options={AGES} selected={value.age == null ? [] : [String(value.age)]} onAccept={v => onChange({ ...value, age: v.length ? Number(v[0]) : null })} />
     <CenteredList testID="profile-role" label={es ? "ROL" : "ROLE"} es={es} options={ROLES} selected={value.role ? [value.role] : []} onAccept={v => onChange({ ...value, role: v[0] ?? null })} />
+    </View>
     <CenteredList testID="profile-body-type" label={es ? "TIPO DE CUERPO" : "BODY TYPE"} es={es} options={BODY_TYPES} selected={value.body_type ? [value.body_type] : []} onAccept={v => onChange({ ...value, body_type: v[0] ?? null })} />
     <CrownField testID="profile-into" label="INTO" placeholder={es ? "¿Qué te gusta?" : "What are you into?"} value={value.into} onChangeText={into => onChange({ ...value, into })} multiline maxLength={240} />
     <CenteredList testID="profile-kinks" label="KINKS" es={es} options={KINKS} selected={value.kinks} limit={6} onAccept={kinks => onChange({ ...value, kinks })} />
   </View>;
 }
 const styles = StyleSheet.create({
-  info: { borderTopWidth: 1, borderTopColor: "#365363", paddingTop: 16, gap: 12 },
+  info: { borderTopWidth: 1, borderTopColor: "#365363", paddingTop: 12, gap: 9 },
   titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 },
-  field: { minHeight: 48, padding: 12, borderWidth: 1, borderColor: "#365363", borderRadius: 6, backgroundColor: "rgba(2,12,20,0.22)", flexDirection: "row", alignItems: "center", gap: 8 },
+  twoFields: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
+  field: { minHeight: 44, padding: 9, borderWidth: 1, borderColor: "#365363", borderRadius: 6, backgroundColor: "rgba(2,12,20,0.22)", flexDirection: "row", alignItems: "center", gap: 8 },
   scrim: { flex: 1, backgroundColor: "rgba(0,0,0,0.74)", justifyContent: "center", alignItems: "center", padding: 14 },
   dialog: { width: "100%", maxWidth: 480, maxHeight: "86%", backgroundColor: "#081722", borderColor: "#426579", borderWidth: 1, borderRadius: 6, padding: 16, overflow: "hidden", gap: 8 },
-  option: { minHeight: 44, flexDirection: "row", alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
+  selectedOption: { backgroundColor: "rgba(65,107,130,0.26)", borderRadius: 5 },
+  option: { minHeight: 40, flexDirection: "row", alignItems: "center", justifyContent: "center", paddingHorizontal: 8 },
   touch: { minWidth: 44, minHeight: 44, justifyContent: "center", alignItems: "center" },
   clearRow: { flexDirection: "row", justifyContent: "flex-end", alignItems: "center", gap: 12 },
   accept: { borderTopWidth: 1, borderTopColor: "#365363", minHeight: 52, alignItems: "center", justifyContent: "center" },
