@@ -33,6 +33,7 @@ export default function Account() {
   const { setMode } = useRoomNavigation();
   const { width } = useWindowDimensions();
   const narrowHeader = width < 440;
+  const inlineAccountNav = width >= 680;
   const [photo, setPhoto] = useState<string | null>(user?.profile_photo ?? null);
   const [photoChanged, setPhotoChanged] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
@@ -154,12 +155,12 @@ export default function Account() {
   };
 
   return (
-    <Screen testID="account-screen" maxWidth={760} bottomPad={96}
+    <Screen testID="account-screen" maxWidth={760} bottomPad={96} inlineHeaderNavigation
       title="ACCOUNT"
       subtitle={language === "es" ? "Tu perfil, preferencias y seguridad." : "Your profile, preferences & security."}
       right={<FxHeaderAction testID="account-sign-out" label={fxT("Cerrar sesión")} icon="log-out" danger onPress={() => confirmSessionExit(false, () => { void run(() => signOut(false)); })} />}
       headerBottom={
-        <View style={styles.accountNavigation}>
+        <View style={[styles.accountNavigation, inlineAccountNav && styles.accountNavigationInline]}>
           {([
             { key: "profile", label: "Perfil", icon: "user" },
             { key: "preferences", label: "Preferencias", icon: "settings" },
@@ -476,6 +477,7 @@ const styles = StyleSheet.create({
   profilePhotoMeta: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
   profileDetails: { gap: 8 },
   accountNavigation: { flexDirection: "row", borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "#365363", backgroundColor: "rgba(2,8,13,0.45)", paddingHorizontal: 3, paddingTop: 3 },
+  accountNavigationInline: { borderTopWidth: 0, paddingTop: 0, paddingHorizontal: 0 },
   accountNavItem: { flex: 1, minWidth: 0, alignItems: "center", justifyContent: "center", minHeight: 64, paddingTop: 10, paddingHorizontal: 1, gap: 5, borderTopLeftRadius: 6, borderTopRightRadius: 6 },
   accountNavActive: { backgroundColor: "rgba(40,81,106,0.38)" },
   accountNavLabel: { color: "#91A7B5", letterSpacing: 0, textTransform: "none", textAlign: "center" },
