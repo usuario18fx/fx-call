@@ -18,6 +18,7 @@ type Props = {
   title?: string;
   subtitle?: string;
   headerBottom?: React.ReactNode;
+  inlineHeaderNavigation?: boolean;
   back?: boolean;
   right?: React.ReactNode;
   children: React.ReactNode;
@@ -30,11 +31,12 @@ type Props = {
 };
 
 /** Full-bleed dark screen with a sticky, safe-area aware header and a centered max-width column for web. */
-export function Screen({ title, subtitle, headerBottom, back, right, children, scroll = true, maxWidth = 760, bottomPad, contentStyle, refreshControl, testID }: Props) {
+export function Screen({ title, subtitle, headerBottom, inlineHeaderNavigation = false, back, right, children, scroll = true, maxWidth = 760, bottomPad, contentStyle, refreshControl, testID }: Props) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { width } = useWindowDimensions();
   const mainTab = testID === "room-screen" || testID === "meetings-screen" || testID === "account-screen";
+  const inlineNav = inlineHeaderNavigation && !!headerBottom && width >= 680;
   const header = title || back || right || headerBottom ? (
     <View testID="fx-shared-top-bar" style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
@@ -47,16 +49,17 @@ export function Screen({ title, subtitle, headerBottom, back, right, children, s
             <Icon name="chevron-left" size={24} color={colors.authSoftText} />
           </Pressable>
         ) : null}
-        {mainTab ? <View style={styles.identity}><FxHomeCrown /></View> : <View style={styles.identity}>
+        {mainTab ? <View style={[styles.identity, inlineNav && styles.inlineIdentity]}><FxHomeCrown /></View> : <View style={styles.identity}>
           {title ? <>
             <Label color="#7697AA" style={styles.brand}>FX CALL</Label>
             <Heading size={width < 440 ? 25 : 32} style={styles.title}>{title}</Heading>
           </> : null}
           {subtitle ? <Body style={styles.subtitle} numberOfLines={2}>{subtitle}</Body> : null}
         </View>}
+        {inlineNav ? <View style={styles.inlineNavigation}>{headerBottom}</View> : null}
         {right}
       </View>
-      {headerBottom ? <View style={[styles.headerExtra, { maxWidth: Math.min(maxWidth, 760) }]}>{headerBottom}</View> : null}
+      {headerBottom && !inlineNav ? <View style={[styles.headerExtra, { maxWidth: Math.min(maxWidth, 760) }]}>{headerBottom}</View> : null}
     </View>
   ) : null;
   const pad = bottomPad ?? insets.bottom + spacing.xl;
@@ -121,6 +124,8 @@ const styles = StyleSheet.create({
   header: { backgroundColor: "#0C1922", borderBottomWidth: 1, borderBottomColor: "#365363", paddingBottom: spacing.md, paddingHorizontal: spacing.lg, overflow: "hidden" },
   headerInner: { width: "100%", alignSelf: "center", flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 64 },
   identity: { flex: 1, minWidth: 0, gap: 2 },
+  inlineIdentity: { flex: 0, flexShrink: 0, width: 88 },
+  inlineNavigation: { flex: 1, minWidth: 0, justifyContent: "center" },
   homeButton: { width: 88, height: 68, alignItems: "center", justifyContent: "center", alignSelf: "flex-start", backgroundColor: "transparent" },
   homeCrown: { width: 82, height: 65, backgroundColor: "transparent" },
   brand: { fontSize: 10, letterSpacing: 3 },
