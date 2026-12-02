@@ -125,8 +125,15 @@ async def begin_pause(room, p):
 
 
 async def sweep_room(room):
-    response = await media_call(lambda c: c.room.list_participants(lk.ListParticipantsRequest(room=room["id"])))
-    actual = {p.identity: p for p in response.participants}
+    try:
+        response = await media_call(lambda c: c.room.list_participants(lk.ListParticipantsRequest(room=room["id"])))
+        actual = {p.identity: p for p in response.participants}
+    except Exception as exc:
+        # LiveKit creates media rooms on demand. An absent media room is empty,
+        # not an ended application room. Keep invitations and policy intact.
+        if getattr(exc, "status", None) != 404 or str(getattr(exc, "code", "")) != "not_found":
+            raise
+        actual = {}
     participants = await db.participants.find({"room_id": room["id"]}, {"_id": 0}).to_list(1000)
     records = {p["id"]: normalized(p) for p in participants}
     at = now()
