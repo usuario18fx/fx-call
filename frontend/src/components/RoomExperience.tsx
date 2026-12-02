@@ -59,9 +59,8 @@ export function PrivateRoomOverview({ capacity = 25, title, waitingCount, invite
 }) {
   return <View style={styles.section} testID="private-room-overview">
     <ExperienceBrand kind="private" capacity={capacity} />
-    <WaitingRoomPreview title={title} count={waitingCount} />
-    <View style={styles.card}>
-      <MetalTexture opacity={0.72} />
+    <WaitingRoomPreview title={title} count={waitingCount}>
+    <View style={{ width: "100%", gap: spacing.md, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: colors.studioStroke }}>
       <View style={styles.sectionTitle}><Heading size={20}>Privacidad y acceso</Heading><Icon name="shield" size={20} color={colors.studioAccent} /></View>
       <ExperienceRow title="Sala de espera" description="Los invitados pendientes solo entran cuando son admitidos." locked testID="private-waiting-policy" />
       <ExperienceRow title="Cámara obligatoria para invitados" description="Cada pausa admite hasta 3 minutos; después se vuelve a espera. El anfitrión queda exento." locked testID="private-camera-policy" />
@@ -71,12 +70,12 @@ export function PrivateRoomOverview({ capacity = 25, title, waitingCount, invite
         <Button testID="private-review-waiting" label={`Revisar espera · ${waitingCount}`} icon="users" onPress={onWaiting} variant="secondary" />
       </View>
     </View>
-    <View style={styles.card}>
-      <MetalTexture opacity={0.72} />
+    <View style={{ width: "100%", gap: spacing.md, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: colors.studioStroke }}>
       <Label color={colors.studioAccent}>INVITACIONES PRIVADAS</Label>
       <Body>{inviteCount} {inviteCount === 1 ? "enlace vigente" : "enlaces vigentes"}. Define aprobación, duración y usos para cada invitación.</Body>
       <Button testID="private-open-invitations" label="Crear o gestionar invitaciones" icon="link" variant="secondary" onPress={onInvites} disabled={!active} />
     </View>
+    </WaitingRoomPreview>
   </View>;
 }
 
