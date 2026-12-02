@@ -180,8 +180,7 @@ export default function Account() {
                 style={({ pressed }) => [styles.accountNavItem, active && styles.accountNavActive, pressed && { opacity: 0.7 }]}
               >
                 <MetalTexture opacity={active ? 0.48 : 0.24} />
-                <Icon name={tab.icon} size={narrowHeader ? 17 : 19} color={active ? "#B8DAEA" : "#7995A5"} />
-                <Heading size={narrowHeader ? 11 : 14} style={[styles.accountNavLabel, active && styles.accountNavLabelActive]}>{fxT(tab.label)}</Heading>
+                <Icon name={tab.icon} size={narrowHeader ? 21 : 24} color={active ? "#B8DAEA" : "#7995A5"} />
                 <View style={[styles.accountNavIndicator, active && styles.accountNavIndicatorActive]} />
               </Pressable>
             );
@@ -478,11 +477,9 @@ const styles = StyleSheet.create({
   profileDetails: { gap: 8 },
   accountNavigation: { flexDirection: "row", borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "#365363", backgroundColor: "rgba(2,8,13,0.45)", paddingHorizontal: 3, paddingTop: 3 },
   accountNavigationInline: { borderTopWidth: 0, paddingTop: 0, paddingHorizontal: 0 },
-  accountNavItem: { flex: 1, minWidth: 0, alignItems: "center", justifyContent: "center", minHeight: 64, paddingTop: 10, paddingHorizontal: 1, gap: 5, borderTopLeftRadius: 6, borderTopRightRadius: 6 },
+  accountNavItem: { flex: 1, minWidth: 0, alignItems: "center", justifyContent: "center", minHeight: 52, paddingHorizontal: 1, borderTopLeftRadius: 6, borderTopRightRadius: 6 },
   accountNavActive: { backgroundColor: "rgba(40,81,106,0.38)" },
-  accountNavLabel: { color: "#91A7B5", letterSpacing: 0, textTransform: "none", textAlign: "center" },
-  accountNavLabelActive: { color: "#E0EDF2" },
-  accountNavIndicator: { height: 2, width: "52%", marginTop: "auto", backgroundColor: "transparent", borderTopLeftRadius: 2, borderTopRightRadius: 2 },
+  accountNavIndicator: { position: "absolute", bottom: 0, height: 2, width: "52%", backgroundColor: "transparent", borderTopLeftRadius: 2, borderTopRightRadius: 2 },
   accountNavIndicatorActive: { backgroundColor: "#75B9D7" },
 
   compactPreferenceRow: {
