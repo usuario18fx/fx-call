@@ -3,7 +3,7 @@ import { FxLanguageSettings } from '@/src/components/FxLanguageSettings';
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Alert, Modal, Platform, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
@@ -33,6 +33,46 @@ export default function Account() {
   const { setMode } = useRoomNavigation();
   const { width } = useWindowDimensions();
   const narrowHeader = width < 440;
+  const wideProfile = width >= 680;
+  const [photo, setPhoto] = useState<string | null>(user?.profile_photo ?? null);
+  const [photoChanged, setPhotoChanged] = useState(false);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  useEffect(() => {
+    setPhoto(user?.profile_photo ?? null);
+    setPhotoChanged(false);
+  }, [user?.id, user?.profile_photo]);
+  const selectProfilePhoto = () => {
+    if (Platform.OS !== "web" || typeof document === "undefined") return;
+    const picker = document.createElement("input");
+    picker.type = "file";
+    picker.accept = "image/jpeg,image/png,image/webp";
+    picker.onchange = async () => {
+      const file = picker.files?.[0];
+      if (!file) return;
+      if (file.size > 10 * 1024 * 1024 || !["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+        toast(fxT("Elige una imagen JPG, PNG o WEBP de hasta 10 MB."), "error");
+        return;
+      }
+      setPhotoBusy(true);
+      let bitmap: ImageBitmap | undefined;
+      try {
+        bitmap = await createImageBitmap(file);
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 320;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) throw new Error("Canvas unavailable");
+        const side = Math.min(bitmap.width, bitmap.height);
+        ctx.fillStyle = "#081722";
+        ctx.fillRect(0, 0, 320, 320);
+        ctx.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, 320, 320);
+        setPhoto(canvas.toDataURL("image/jpeg", 0.85));
+        setPhotoChanged(true);
+      } catch {
+        toast(fxT("No se pudo abrir la imagen."), "error");
+      } finally { bitmap?.close(); setPhotoBusy(false); }
+    };
+    picker.click();
+  };
   const [section, setSection] = useState<"profile" | "preferences" | "security" | "sessions" | "privacy">("profile");
   const [welcome, setWelcome] = useState(params.welcome === "1" || user?.profile_completed === false);
   const [username, setUsername] = useState(user?.username || "");
@@ -83,8 +123,13 @@ export default function Account() {
     if (!profilePassword) return setProfileError(fxT("Introduce tu contraseña para guardar los cambios."));
     profileLock.current = true; setSavingProfile(true);
     try {
-      const updated = await api<User>("/auth/me", { method: "PATCH", body: { display_name: name.trim(), username: username.trim() || null, bio, private_info: privateInfo, current_password: profilePassword } });
+      const updated = await api<User>("/auth/me", { method: "PATCH", body: { display_name: name.trim(), username: username.trim() || null, bio, private_info: privateInfo, ...(photoChanged ? { profile_photo: photo } : {}), current_password: profilePassword } });
       setUser(updated); setUsername(updated.username || ""); setBio(updated.bio || ""); setPrivateInfo(updated.private_info ?? emptyPrivateInfo()); setProfilePassword(""); setConfirmProfile(false); setWelcome(false);
+      if (photoChanged && !Object.prototype.hasOwnProperty.call(updated, "profile_photo")) {
+        toast(fxT("Datos guardados. Falta actualizar el servidor para guardar la foto."), "error");
+        return;
+      }
+      setPhoto(updated.profile_photo ?? null); setPhotoChanged(false);
       toast(fxT("Perfil guardado. Contraseña confirmada."), "success");
     } catch (e: any) {
       setProfileError(e.message || "No se pudo guardar el perfil.");
@@ -156,13 +201,27 @@ export default function Account() {
       textShadowRadius: 1,
       marginBottom: 8,
     }}>{fxT("Mi perfil")}</Heading>
-          <Badge label={user?.profile_completed ? fxT("Perfil confirmado") : fxT("Completa tu información")} tone="neutral" />
+          <View style={[styles.profileLayout, { flexDirection: wideProfile ? "row" : "column" }]}>
+            <View style={[styles.profileAside, wideProfile ? { width: 144 } : { flexDirection: "row", width: "100%" }]}>
+              <View style={styles.profileAvatar}>
+                {photo ? <Image source={{ uri: photo }} style={{ width: "100%", height: "100%" }} contentFit="cover" /> : <Icon name="user" size={42} color={colors.authHighlight} />}
+              </View>
+              <View style={{ gap: 7, flexShrink: 1 }}>
+                <Badge label={user?.profile_completed ? fxT("Perfil confirmado") : fxT("Completa tu información")} tone="neutral" />
+                {Platform.OS === "web" ? <Button testID="profile-photo-select" compact variant="secondary" icon="camera" label={fxT(photo ? "Cambiar foto" : "Agregar foto")} loading={photoBusy} onPress={selectProfilePhoto} /> : <Label>{fxT("Edita la foto desde la versión web")}</Label>}
+                {photo && Platform.OS === "web" ? <Button testID="profile-photo-remove" compact variant="ghost" label={fxT("Quitar foto")} onPress={() => { setPhoto(null); setPhotoChanged(true); }} /> : null}
+                <Label color={colors.authMuted}>{fxT("Foto privada")}</Label>
+              </View>
+            </View>
+            <View style={styles.profileFields}>
           <CrownField testID="profile-name-input" label={fxT("Nombre para mostrar")} value={name} onChangeText={setName} maxLength={60} />
           <CrownField testID="profile-username-input" label={fxT("Username · opcional")} value={username} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false} maxLength={24} />
           <CrownField testID="profile-email-input" label={fxT("Email verificado")} value={user?.email || ""} editable={false} />
           <Body style={{ color: colors.muted, fontSize: 12 }}>{fxT("El email es tu vía de recuperación. No se cambia desde este formulario.")}</Body>
           <CrownField testID="profile-bio-input" label={fxT("Sobre ti · opcional")} value={bio} onChangeText={setBio} multiline maxLength={240} />
           <FxProfileInfo value={privateInfo} onChange={setPrivateInfo} />
+            </View>
+          </View>
           <Button testID="profile-save-button" label={fxT("Guardar cambios")} variant="secondary" icon="shield-check" onPress={() => { setProfileError(null); setProfilePassword(""); setConfirmProfile(true); }} />
           <Body style={{ color: colors.muted, fontSize: 12 }}>{fxT("Te pediremos tu contraseña antes de guardar. Nunca se guarda dentro de tu perfil.")}</Body>
         </MetalPanel>
@@ -400,6 +459,10 @@ function CapRow({ label, on, offText = "Unavailable" }: { label: string; on: boo
 }
 
 const styles = StyleSheet.create({
+  profileLayout: { gap: 16, alignItems: "flex-start" },
+  profileAside: { gap: 10, alignItems: "center", flexShrink: 0 },
+  profileAvatar: { width: 104, height: 104, borderRadius: 8, overflow: "hidden", borderWidth: 1, borderColor: colors.authMetal, backgroundColor: "#081722", alignItems: "center", justifyContent: "center" },
+  profileFields: { flexGrow: 1, flexShrink: 1, minWidth: 0, alignSelf: "stretch", gap: 9 },
   accountNavigation: { flexDirection: "row", borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "#365363", backgroundColor: "rgba(2,8,13,0.45)", paddingHorizontal: 3, paddingTop: 3 },
   accountNavItem: { flex: 1, minWidth: 0, alignItems: "center", justifyContent: "center", minHeight: 64, paddingTop: 10, paddingHorizontal: 1, gap: 5, borderTopLeftRadius: 6, borderTopRightRadius: 6 },
   accountNavActive: { backgroundColor: "rgba(40,81,106,0.38)" },
