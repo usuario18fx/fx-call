@@ -33,7 +33,6 @@ export default function Account() {
   const { setMode } = useRoomNavigation();
   const { width } = useWindowDimensions();
   const narrowHeader = width < 440;
-  const wideProfile = width >= 680;
   const [photo, setPhoto] = useState<string | null>(user?.profile_photo ?? null);
   const [photoChanged, setPhotoChanged] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
@@ -155,7 +154,7 @@ export default function Account() {
   };
 
   return (
-    <Screen testID="account-screen" maxWidth={760}
+    <Screen testID="account-screen" maxWidth={760} bottomPad={96}
       title="ACCOUNT"
       subtitle={language === "es" ? "Tu perfil, preferencias y seguridad." : "Your profile, preferences & security."}
       right={<FxHeaderAction testID="account-sign-out" label={fxT("Cerrar sesión")} icon="log-out" danger onPress={() => confirmSessionExit(false, () => { void run(() => signOut(false)); })} />}
@@ -201,26 +200,35 @@ export default function Account() {
       textShadowRadius: 1,
       marginBottom: 8,
     }}>{fxT("Mi perfil")}</Heading>
-          <View style={[styles.profileLayout, { flexDirection: wideProfile ? "row" : "column" }]}>
-            <View style={[styles.profileAside, wideProfile ? { width: 144 } : { flexDirection: "row", width: "100%" }]}>
-              <View style={styles.profileAvatar}>
-                {photo ? <Image source={{ uri: photo }} style={{ width: "100%", height: "100%" }} contentFit="cover" /> : <Icon name="user" size={42} color={colors.authHighlight} />}
+          <View style={styles.profileLayout}>
+            <View style={styles.profileTopRow}>
+              <View style={styles.profilePhotoBlock}>
+                <View style={styles.profileAvatar}>
+                  {photo ? <Image source={{ uri: photo }} style={{ width: "100%", height: "100%" }} contentFit="cover" /> : <Icon name="user" size={30} color={colors.authHighlight} />}
+                </View>
+                {Platform.OS === "web" ? (
+                  <Pressable testID="profile-photo-select" accessibilityRole="button" accessibilityLabel={fxT(photo ? "Cambiar foto" : "Agregar foto")} disabled={photoBusy} onPress={selectProfilePhoto} style={styles.profilePhotoAction}>
+                    <Icon name="camera" size={16} color={colors.authHighlight} />
+                  </Pressable>
+                ) : null}
               </View>
-              <View style={{ gap: 7, flexShrink: 1 }}>
+              <View style={styles.profileFields}>
                 <Badge label={user?.profile_completed ? fxT("Perfil confirmado") : fxT("Completa tu información")} tone="neutral" />
-                {Platform.OS === "web" ? <Button testID="profile-photo-select" compact variant="secondary" icon="camera" label={fxT(photo ? "Cambiar foto" : "Agregar foto")} loading={photoBusy} onPress={selectProfilePhoto} /> : <Label>{fxT("Edita la foto desde la versión web")}</Label>}
-                {photo && Platform.OS === "web" ? <Button testID="profile-photo-remove" compact variant="ghost" label={fxT("Quitar foto")} onPress={() => { setPhoto(null); setPhotoChanged(true); }} /> : null}
-                <Label color={colors.authMuted}>{fxT("Foto privada")}</Label>
-              </View>
-            </View>
-            <View style={styles.profileFields}>
           <CrownField testID="profile-name-input" label={fxT("Nombre para mostrar")} value={name} onChangeText={setName} maxLength={60} />
           <CrownField testID="profile-username-input" label={fxT("Username · opcional")} value={username} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false} maxLength={24} />
+              </View>
+            </View>
+            <View style={styles.profilePhotoMeta}>
+              <Label color={colors.authMuted}>{fxT("Foto privada")}</Label>
+              {Platform.OS !== "web" ? <Label>{fxT("Edita la foto desde la versión web")}</Label> : null}
+              {photo && Platform.OS === "web" ? <Pressable testID="profile-photo-remove" accessibilityRole="button" onPress={() => { setPhoto(null); setPhotoChanged(true); }} style={{ padding: 6 }}><Label>{fxT("Quitar foto")}</Label></Pressable> : null}
+            </View>
+            <View style={styles.profileDetails}>
           <CrownField testID="profile-email-input" label={fxT("Email verificado")} value={user?.email || ""} editable={false} />
           <Body style={{ color: colors.muted, fontSize: 12 }}>{fxT("El email es tu vía de recuperación. No se cambia desde este formulario.")}</Body>
           <CrownField testID="profile-bio-input" label={fxT("Sobre ti · opcional")} value={bio} onChangeText={setBio} multiline maxLength={240} />
-          <FxProfileInfo value={privateInfo} onChange={setPrivateInfo} />
             </View>
+            <FxProfileInfo value={privateInfo} onChange={setPrivateInfo} />
           </View>
           <Button testID="profile-save-button" label={fxT("Guardar cambios")} variant="secondary" icon="shield-check" onPress={() => { setProfileError(null); setProfilePassword(""); setConfirmProfile(true); }} />
           <Body style={{ color: colors.muted, fontSize: 12 }}>{fxT("Te pediremos tu contraseña antes de guardar. Nunca se guarda dentro de tu perfil.")}</Body>
@@ -459,10 +467,14 @@ function CapRow({ label, on, offText = "Unavailable" }: { label: string; on: boo
 }
 
 const styles = StyleSheet.create({
-  profileLayout: { gap: 16, alignItems: "flex-start" },
-  profileAside: { gap: 10, alignItems: "center", flexShrink: 0 },
-  profileAvatar: { width: 104, height: 104, borderRadius: 8, overflow: "hidden", borderWidth: 1, borderColor: colors.authMetal, backgroundColor: "#081722", alignItems: "center", justifyContent: "center" },
-  profileFields: { flexGrow: 1, flexShrink: 1, minWidth: 0, alignSelf: "stretch", gap: 9 },
+  profileLayout: { gap: 12, alignSelf: "stretch" },
+  profileTopRow: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
+  profilePhotoBlock: { width: 82, flexShrink: 0, alignItems: "center", paddingTop: 10 },
+  profileAvatar: { width: 76, height: 76, borderRadius: 8, overflow: "hidden", borderWidth: 1, borderColor: colors.authMetal, backgroundColor: "#081722", alignItems: "center", justifyContent: "center" },
+  profilePhotoAction: { position: "absolute", right: 0, bottom: -8, width: 36, height: 36, borderRadius: 6, borderWidth: 1, borderColor: colors.authMetal, backgroundColor: "#102432", alignItems: "center", justifyContent: "center" },
+  profileFields: { flex: 1, minWidth: 0, gap: 7 },
+  profilePhotoMeta: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
+  profileDetails: { gap: 8 },
   accountNavigation: { flexDirection: "row", borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "#365363", backgroundColor: "rgba(2,8,13,0.45)", paddingHorizontal: 3, paddingTop: 3 },
   accountNavItem: { flex: 1, minWidth: 0, alignItems: "center", justifyContent: "center", minHeight: 64, paddingTop: 10, paddingHorizontal: 1, gap: 5, borderTopLeftRadius: 6, borderTopRightRadius: 6 },
   accountNavActive: { backgroundColor: "rgba(40,81,106,0.38)" },
