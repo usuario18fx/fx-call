@@ -7,6 +7,7 @@ from typing import Literal, Optional
 
 import pyotp
 import qrcode
+from PIL import Image, ImageOps
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pwdlib import PasswordHash
 from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
@@ -107,7 +108,7 @@ class PrivateProfileInfo(BaseModel):
 
 def owner_profile(user: dict) -> dict:
     # Only authenticated account/session responses include these private fields.
-    return public_user(user) | {"private_info": PrivateProfileInfo.model_validate(user.get("private_info") or {}).model_dump()}
+    return public_user(user) | {"private_info": PrivateProfileInfo.model_validate(user.get("private_info") or {}).model_dump(), "profile_photo": user.get("profile_photo")}
 
 
 class ProfileIn(BaseModel):
@@ -116,6 +117,7 @@ class ProfileIn(BaseModel):
     bio: str = Field(default="", max_length=240)
     current_password: str = Field(min_length=1, max_length=128)
     private_info: Optional[PrivateProfileInfo] = None
+    profile_photo: Optional[str] = Field(default=None, max_length=4000000)
 
     @field_validator("username", mode="before")
     @classmethod
@@ -352,6 +354,26 @@ async def update_me(body: ProfileIn, user=Depends(current_user)):
     fields = {"display_name": body.display_name.strip(), "bio": body.bio.strip(), "profile_completed": True}
     if body.private_info is not None:
         fields["private_info"] = body.private_info.model_dump()
+    if "profile_photo" in body.model_fields_set:
+        if body.profile_photo is None:
+            fields["profile_photo"] = None
+        else:
+            try:
+                header, encoded = body.profile_photo.split(",", 1)
+                if header != "data:image/jpeg;base64":
+                    raise ValueError("Invalid image type")
+                raw = base64.b64decode(encoded, validate=True)
+                if len(raw) > 2900000:
+                    raise ValueError("Image too large")
+                with Image.open(io.BytesIO(raw)) as image:
+                    if image.format != "JPEG" or image.width * image.height > 16000000:
+                        raise ValueError("Invalid image")
+                    photo = ImageOps.fit(ImageOps.exif_transpose(image).convert("RGB"), (320, 320))
+                    output = io.BytesIO()
+                    photo.save(output, format="JPEG", quality=85)
+                fields["profile_photo"] = "data:image/jpeg;base64," + base64.b64encode(output.getvalue()).decode("ascii")
+            except (ValueError, OSError, Image.DecompressionBombError):
+                raise HTTPException(422, "La foto no es válida.")
     update = {"$set": fields}
     if body.username:
         fields["username"] = body.username
@@ -430,3 +452,30 @@ async def logout(user=Depends(current_user)):
 async def logout_all(user=Depends(current_user)):
     await revoke_all(user["id"])
     return ok()
+
+
+# Opt-in, short-lived availability. No video, audio, email or private_info is returned.
+class OnLiveIn(BaseModel):
+    active: bool
+
+@router.post("/onlive")
+async def set_onlive(body: OnLiveIn, user=Depends(current_user)):
+    await rate_limit(f"onlive:{user['id']}", 30, 60)
+    if body.active:
+        await db.users.update_one({"id": user["id"]}, {"$set": {
+            "onlive_until": now() + timedelta(seconds=45), "onlive_sid": user["_sid"]
+        }})
+    else:
+        await db.users.update_one({"id": user["id"], "onlive_sid": user["_sid"]},
+                                  {"$unset": {"onlive_until": "", "onlive_sid": ""}})
+    return ok()
+
+@router.get("/onlive")
+async def list_onlive(user=Depends(current_user)):
+    await rate_limit(f"onlive-list:{user['id']}", 30, 60)
+    # Query deliberately projects public display fields only, and caps payload size.
+    rows = await db.users.find(
+        {"id": {"$ne": user["id"]}, "onlive_until": {"$gt": now()}},
+        {"_id": 0, "id": 1, "display_name": 1, "username": 1, "profile_photo": 1}
+    ).sort("onlive_until", -1).limit(36).to_list(length=36)
+    return rows

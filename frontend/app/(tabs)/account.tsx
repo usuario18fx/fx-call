@@ -3,12 +3,13 @@ import { FxLanguageSettings } from '@/src/components/FxLanguageSettings';
 import { useQuery } from "@tanstack/react-query";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Alert, Modal, Platform, Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
 
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { api } from "@/src/api";
 import { useAuth, type User, type PrivateProfileInfo } from "@/src/auth";
+import { ProfileCamera } from "@/src/components/ProfileCamera";
 import { FxProfileInfo, emptyPrivateInfo } from "@/src/components/FxProfileInfo";
 import { CrownField, CrownSubmit, MetalPanel } from "@/src/components/CrownAuthShell";
 import { useRoomNavigation } from "@/src/components/RoomNavigation";
@@ -33,6 +34,9 @@ export default function Account() {
   const { setMode } = useRoomNavigation();
   const { width } = useWindowDimensions();
   const narrowHeader = width < 440;
+  const [photo, setPhoto] = useState<string | null>(user?.profile_photo ?? null);
+  const [photoChanged, setPhotoChanged] = useState(false);
+  useEffect(() => { setPhoto(user?.profile_photo ?? null); setPhotoChanged(false); }, [user?.id, user?.profile_photo]);
   const [section, setSection] = useState<"profile" | "preferences" | "security" | "sessions" | "privacy">("profile");
   const [welcome, setWelcome] = useState(params.welcome === "1" || user?.profile_completed === false);
   const [username, setUsername] = useState(user?.username || "");
@@ -83,8 +87,8 @@ export default function Account() {
     if (!profilePassword) return setProfileError(fxT("Introduce tu contraseña para guardar los cambios."));
     profileLock.current = true; setSavingProfile(true);
     try {
-      const updated = await api<User>("/auth/me", { method: "PATCH", body: { display_name: name.trim(), username: username.trim() || null, bio, private_info: privateInfo, current_password: profilePassword } });
-      setUser(updated); setUsername(updated.username || ""); setBio(updated.bio || ""); setPrivateInfo(updated.private_info ?? emptyPrivateInfo()); setProfilePassword(""); setConfirmProfile(false); setWelcome(false);
+      const updated = await api<User>("/auth/me", { method: "PATCH", body: { display_name: name.trim(), username: username.trim() || null, bio, private_info: privateInfo, ...(photoChanged ? { profile_photo: photo } : {}), current_password: profilePassword } });
+      setUser(updated); setPhoto(updated.profile_photo ?? null); setPhotoChanged(false); setUsername(updated.username || ""); setBio(updated.bio || ""); setPrivateInfo(updated.private_info ?? emptyPrivateInfo()); setProfilePassword(""); setConfirmProfile(false); setWelcome(false);
       toast(fxT("Perfil guardado. Contraseña confirmada."), "success");
     } catch (e: any) {
       setProfileError(e.message || "No se pudo guardar el perfil.");
@@ -156,9 +160,14 @@ export default function Account() {
       textShadowRadius: 1,
       marginBottom: 8,
     }}>{fxT("Mi perfil")}</Heading>
+          <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 14 }}>
+            <ProfileCamera photo={photo} saved={!photoChanged} onChange={(value) => { setPhoto(value); setPhotoChanged(true); }} />
+            <View style={{ flex: 1, minWidth: 0, gap: 10 }}>
           <Badge label={user?.profile_completed ? fxT("Perfil confirmado") : fxT("Completa tu información")} tone="neutral" />
           <CrownField testID="profile-name-input" label={fxT("Nombre para mostrar")} value={name} onChangeText={setName} maxLength={60} />
           <CrownField testID="profile-username-input" label={fxT("Username · opcional")} value={username} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false} maxLength={24} />
+            </View>
+          </View>
           <CrownField testID="profile-email-input" label={fxT("Email verificado")} value={user?.email || ""} editable={false} />
           <Body style={{ color: colors.muted, fontSize: 12 }}>{fxT("El email es tu vía de recuperación. No se cambia desde este formulario.")}</Body>
           <CrownField testID="profile-bio-input" label={fxT("Sobre ti · opcional")} value={bio} onChangeText={setBio} multiline maxLength={240} />

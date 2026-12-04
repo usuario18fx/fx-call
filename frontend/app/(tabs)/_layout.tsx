@@ -47,7 +47,7 @@ function RoomTabs() {
       tabBarItemStyle: { borderRadius: 6, marginHorizontal: 3, marginBottom: 5 },
       tabBarLabel: ({ focused, children }) => <EngravedTabLabel label={children} focused={focused} compact={width < 440} />,
     }}>
-      <Tabs.Screen name="room" listeners={{ tabPress: () => { setMode("direct"); setMenuOpen(false); }, tabLongPress: () => setMenuOpen(true) }} options={{ title: "ROOM", tabBarButtonTestID: "tab-room", tabBarAccessibilityLabel: "ROOM. Mantén pulsado para Pública y Multimedia", tabBarIcon: ({ color, focused }) => <View style={{ opacity: focused ? interaction.enabled : interaction.inactive }}><Icon name="video" size={22} color={color} /></View> }} />
+      <Tabs.Screen name="room" listeners={{ tabPress: (event) => { event.preventDefault(); setMenuOpen(true); }, tabLongPress: () => setMenuOpen(true) }} options={{ title: "ROOM", tabBarButtonTestID: "tab-room", tabBarAccessibilityLabel: "ROOM · Elegir OnLive, 1x1, General o Gallery", tabBarIcon: ({ color, focused }) => <View style={{ opacity: focused ? interaction.enabled : interaction.inactive }}><Icon name="video" size={22} color={color} /></View> }} />
       <Tabs.Screen name="meetings" options={{ title: "MEETING", tabBarButtonTestID: "tab-meetings", tabBarIcon: ({ color, focused }) => <View style={{ opacity: focused ? interaction.enabled : interaction.inactive }}><Icon name="calendar" size={22} color={color} /></View> }} />
       <Tabs.Screen name="account" options={{ title: "ACCOUNT", tabBarButtonTestID: "tab-account", tabBarIcon: ({ color, focused }) => <View style={{ opacity: focused ? interaction.enabled : interaction.inactive }}><Icon name="circle-user-round" size={22} color={color} /></View> }} />
     </Tabs>
@@ -58,9 +58,20 @@ function RoomTabs() {
           <MetalPanel tone="gray">
           <View style={styles.heading}><Heading size={22}>ROOM</Heading><Button testID="close-room-menu" label={fxT("Cerrar")} compact variant="ghost" icon="x" onPress={() => setMenuOpen(false)} /></View>
           <Body style={{ color: colors.muted }}>{fxT("Elige tu espacio")}</Body>
-          <Button testID="room-mode-direct" label={fxT("Videollamada 1 a 1")} icon="video" variant="secondary" onPress={() => select("direct")} />
-          <Button testID="room-mode-public" label={fxT("Pública · lista de espera")} icon="users" variant="secondary" onPress={() => select("public")} />
-          <Button testID="room-mode-multimedia" label={fxT("Multimedia")} icon="images" variant="secondary" onPress={() => select("multimedia")} />
+          {([
+            { mode: "onlive", title: "ONLIVE", description: "Perfiles disponibles para conectar", icon: "radio", tone: "teal" },
+            { mode: "direct", title: "1x1", description: "Videollamada privada", icon: "video", tone: "violet" },
+            { mode: "public", title: "GENERAL", description: "Salas públicas y lista de espera", icon: "users", tone: "teal" },
+            { mode: "multimedia", title: "GALLERY", description: "Imágenes, videos y álbumes", icon: "images", tone: "amber" },
+          ] as const).map(item => <Pressable key={item.mode} testID={"room-mode-" + item.mode} accessibilityRole="button" accessibilityLabel={item.title} onPress={() => select(item.mode)} style={[{ overflow: "hidden", borderWidth: 1, borderRadius: 6, padding: 14, flexDirection: "row", alignItems: "center", gap: 12 }, getRoomOptionToneStyle(item.tone)]}>
+            <MetalTexture opacity={0.28} />
+            <Icon name={item.icon} size={24} color={colors.authText} />
+            <View style={{ flex: 1 }}>
+              <Heading size={17} style={getRoomOptionTextStyle(item.tone)}>{item.title}</Heading>
+              <Body style={{ fontSize: 12, color: colors.authText }}>{fxT(item.description)}</Body>
+            </View>
+            <Icon name="chevron-right" size={19} color={colors.authText} />
+          </Pressable>)}
           </MetalPanel>
         </View>
       </View>

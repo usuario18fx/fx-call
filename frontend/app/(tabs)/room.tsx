@@ -1,13 +1,14 @@
 import { fxT, useFxLanguage } from '@/src/fxLanguage';
 import { useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "expo-router";
-import React, { useRef, useState } from "react";
+import { useRouter, useFocusEffect } from "expo-router";
+import React, { useCallback, useRef, useState } from "react";
 import { Modal, View } from "react-native";
 
 import { api } from "@/src/api";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useAuth } from "@/src/auth";
 import { CrownField, CrownSubmit, MetalPanel } from "@/src/components/CrownAuthShell";
+import { OnLiveProfiles } from "@/src/components/OnLiveProfiles";
 import { MultimediaSection } from "@/src/components/MultimediaSection";
 import { PublicStudio, type StudioStart } from "@/src/components/PublicStudio";
 import { PublicWaitingList } from "@/src/components/PublicWaitingList";
@@ -18,7 +19,8 @@ import { colors, spacing } from "@/src/theme";
 
 export default function Room() {
   useFxLanguage();
-  const { mode, setMenuOpen } = useRoomNavigation();
+  const { selected, mode, setMenuOpen } = useRoomNavigation();
+  useFocusEffect(useCallback(() => { if (!selected) setMenuOpen(true); }, [selected, setMenuOpen]));
   const { user } = useAuth();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -55,11 +57,11 @@ export default function Room() {
     }
   };
   return <Screen testID="room-screen" title="ROOM"
-    subtitle={mode === "direct" ? fxT("VIDEOCALL / 1 A 1") : mode === "public" ? fxT("PÚBLICA / ESPERA") : "MULTIMEDIA"}
+    subtitle={mode === "onlive" ? "ONLIVE" : mode === "direct" ? "1x1" : mode === "public" ? "GENERAL" : "GALLERY"}
     right={<FxHeaderAction testID="room-options-button" label={fxT("Opciones")} icon="chevron-down" onPress={() => setMenuOpen(true)} />}
   >
-    {mode === "direct" ? <>
-      <PublicStudio mode="direct" description={<Body style={{ color: colors.muted }}>{fxT("Prepara tu cámara antes de invitar a una persona. Mantén pulsado ROOM para cambiar de espacio; también puedes usar Opciones.")}</Body>} title={fxT("FX CALL · Videollamada 1 a 1")} creating configured={false} canEnter={!!user && !busy} busy={busy} onEnter={(start) => { if (!busy) { startPreference.current = start; setNameError(null); setNameOpen(true); } }} />
+    {!selected ? <MetalPanel><Heading size={22}>ROOM</Heading><Body>Selecciona un espacio para continuar.</Body><Button testID="choose-room-mode" label="Elegir espacio" onPress={() => setMenuOpen(true)} /></MetalPanel> : mode === "onlive" ? <OnLiveProfiles /> : mode === "direct" ? <>
+      <PublicStudio mode="direct" description={<Body style={{ color: colors.muted }}>{fxT("Prepara tu cámara antes de invitar a una persona. Pulsa ROOM para cambiar de espacio; también puedes usar Opciones.")}</Body>} title={fxT("FX CALL · Videollamada 1 a 1")} creating configured={false} canEnter={!!user && !busy} busy={busy} onEnter={(start) => { if (!busy) { startPreference.current = start; setNameError(null); setNameOpen(true); } }} />
     </> : mode === "public" ? <PublicWaitingList /> : <MultimediaSection />}
     <Modal visible={nameOpen} transparent animationType="fade" onRequestClose={() => { if (!busy) setNameOpen(false); }}>
       <View style={{ flex: 1, backgroundColor: colors.scrim }}>
