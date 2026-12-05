@@ -2,12 +2,12 @@ import { fxT, useFxLanguage } from '@/src/fxLanguage';
 import { Tabs, useRouter } from "expo-router";
 import React from "react";
 import { MetalPanel } from "@/src/components/CrownAuthShell";
-import { Modal, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { RoomNavigationProvider, useRoomNavigation, type RoomMode } from "@/src/components/RoomNavigation";
-import { Body, Button, Heading, Icon, MetalTexture } from "@/src/components/ui";
-import { colors, fonts, interaction, radius, spacing } from "@/src/theme";
+import { Body, Heading, Icon, MetalTexture } from "@/src/components/ui";
+import { colors, fonts, interaction, spacing } from "@/src/theme";
 
 // Layered metallic lettering: a lit upper bevel, blue steel face and recessed shadow.
 function EngravedTabLabel({ label, focused, compact }: { label: string; focused: boolean; compact: boolean }) {
@@ -55,24 +55,29 @@ function RoomTabs() {
       <View style={styles.overlay}>
         <Pressable accessibilityRole="button" accessibilityLabel="Cerrar opciones de ROOM" onPress={() => setMenuOpen(false)} style={StyleSheet.absoluteFill} />
         <View accessibilityViewIsModal style={[styles.sheet, { marginBottom: Math.max(insets.bottom, spacing.lg) }]} testID="room-mode-menu">
-          <MetalPanel tone="gray">
-          <View style={styles.heading}><Heading size={22}>ROOM</Heading><Button testID="close-room-menu" label={fxT("Cerrar")} compact variant="ghost" icon="x" onPress={() => setMenuOpen(false)} /></View>
-          <Body style={{ color: colors.muted }}>{fxT("Elige tu espacio")}</Body>
-          {([
-            { mode: "onlive", title: "ONLIVE", description: "Perfiles disponibles para conectar", icon: "radio", tone: "teal" },
-            { mode: "direct", title: "1x1", description: "Videollamada privada", icon: "video", tone: "violet" },
-            { mode: "public", title: "GENERAL", description: "Salas públicas y lista de espera", icon: "users", tone: "teal" },
-            { mode: "multimedia", title: "GALLERY", description: "Imágenes, videos y álbumes", icon: "images", tone: "amber" },
-          ] as const).map(item => <Pressable key={item.mode} testID={"room-mode-" + item.mode} accessibilityRole="button" accessibilityLabel={item.title} onPress={() => select(item.mode)} style={[{ overflow: "hidden", borderWidth: 1, borderRadius: 6, padding: 14, flexDirection: "row", alignItems: "center", gap: 12 }, getRoomOptionToneStyle(item.tone)]}>
-            <MetalTexture opacity={0.28} />
-            <Icon name={item.icon} size={24} color={colors.authText} />
-            <View style={{ flex: 1 }}>
-              <Heading size={17} style={getRoomOptionTextStyle(item.tone)}>{item.title}</Heading>
-              <Body style={{ fontSize: 12, color: colors.authText }}>{fxT(item.description)}</Body>
-            </View>
-            <Icon name="chevron-right" size={19} color={colors.authText} />
-          </Pressable>)}
-          </MetalPanel>
+          <View style={styles.heading}>
+            <Heading size={22}>ROOM</Heading>
+            <Pressable testID="close-room-menu" accessibilityRole="button" accessibilityLabel={fxT("Cerrar")} onPress={() => setMenuOpen(false)} style={styles.closeButton}>
+              <Icon name="x" size={24} color={colors.authText} />
+            </Pressable>
+          </View>
+          <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={styles.roomOptions} showsVerticalScrollIndicator={false}>
+            {([
+              { mode: "onlive", title: "ONLIVE", description: "Perfiles disponibles", tone: "blue" },
+              { mode: "direct", title: "1x1", description: "Videollamada privada", tone: "violet" },
+              { mode: "public", title: "GENERAL", description: "Salas públicas", tone: "teal" },
+              { mode: "multimedia", title: "GALLERY", description: "Fotos · Videos · Álbumes", tone: "amber" },
+            ] as const).map(item => (
+              <Pressable key={item.mode} testID={"room-mode-" + item.mode} accessibilityRole="button" accessibilityLabel={item.title + ". " + fxT(item.description)} onPress={() => select(item.mode)} style={({ pressed }) => ({ width: "100%", opacity: pressed ? 0.82 : 1 })}>
+                <MetalPanel compact tone={item.tone} testID={"room-plaque-" + item.mode}>
+                  <View style={styles.roomOptionRow}>
+                    <Body style={[styles.roomOptionTitle, width < 440 && { fontSize: 15 }]} numberOfLines={1}>{item.title}</Body>
+                    <Body style={[styles.roomOptionDetail, width < 440 && { fontSize: 9 }]} numberOfLines={2}>{fxT(item.description)}</Body>
+                  </View>
+                </MetalPanel>
+              </Pressable>
+            ))}
+          </ScrollView>
         </View>
       </View>
     </Modal>
@@ -84,75 +89,18 @@ export default function TabsLayout() {
 }
 
 
-const getRoomOptionToneStyle = (tone?: "violet" | "teal" | "amber") => {
-  switch (tone) {
-    case "violet":
-      return styles.roomOptionViolet;
-    case "teal":
-      return styles.roomOptionTeal;
-    case "amber":
-      return styles.roomOptionAmber;
-    default:
-      return null;
-  }
-};
-
-const getRoomOptionTextStyle = (tone?: "violet" | "teal" | "amber") => {
-  switch (tone) {
-    case "violet":
-      return styles.roomOptionTextViolet;
-    case "teal":
-      return styles.roomOptionTextTeal;
-    case "amber":
-      return styles.roomOptionTextAmber;
-    default:
-      return null;
-  }
-};
-
 const styles = StyleSheet.create({
   engravedLabelWrap: { position: "relative", justifyContent: "center", alignItems: "center", paddingHorizontal: 2 },
   engravedLabel: { fontFamily: fonts.display, textAlign: "center", textTransform: "uppercase", textShadowOffset: { width: 0, height: 1.5 }, textShadowRadius: 1 },
   engravedBevel: { position: "absolute", top: -0.8, left: 2, right: 2, textShadowColor: "#02080D", textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 0 },
 
-  closeOnlyXButton: {
-    minWidth: 58,
-    width: 58,
-    paddingHorizontal: 0,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  closeOnlyXText: {
-    color: "#9F3A32",
-    fontSize: 28,
-    lineHeight: 28,
-    fontWeight: "700",
-    letterSpacing: 0.4,
-  },
-  roomOptionViolet: {
-    borderColor: "rgba(153, 92, 255, 0.65)",
-    backgroundColor: "rgba(52, 14, 84, 0.58)",
-  },
-  roomOptionTeal: {
-    borderColor: "rgba(67, 208, 190, 0.65)",
-    backgroundColor: "rgba(9, 73, 72, 0.58)",
-  },
-  roomOptionAmber: {
-    borderColor: "rgba(212, 158, 70, 0.65)",
-    backgroundColor: "rgba(84, 52, 10, 0.58)",
-  },
-  roomOptionTextViolet: {
-    color: "#F2E8FF",
-  },
-  roomOptionTextTeal: {
-    color: "#DFFCF8",
-  },
-  roomOptionTextAmber: {
-    color: "#FFF1D1",
-  },
-
+  closeButton: { width: 44, height: 44, justifyContent: "center", alignItems: "center" },
+  roomOptions: { gap: spacing.md, paddingBottom: 6 },
+  roomOptionRow: { minHeight: 42, flexDirection: "row", alignItems: "center", gap: spacing.md },
+  roomOptionTitle: { flex: 1, flexShrink: 1, color: colors.onSurfaceSecondary, fontFamily: "Cinzel", fontSize: 17, letterSpacing: 1.5, fontWeight: "500", textTransform: "uppercase" },
+  roomOptionDetail: { flexShrink: 1, maxWidth: "45%", textAlign: "right", color: colors.muted, fontFamily: "Cinzel", fontSize: 11, letterSpacing: 1.2, fontWeight: "500", textTransform: "uppercase" },
   overlay: { flex: 1, justifyContent: "flex-end", alignItems: "center", backgroundColor: colors.scrim, paddingHorizontal: spacing.lg },
-  sheet: { width: "100%", maxWidth: 480, backgroundColor: "transparent", borderRadius: 6 },
+  sheet: { width: "100%", maxWidth: 760, maxHeight: "90%", backgroundColor: "#101010", padding: 12, gap: spacing.md, borderRadius: 6 },
   heading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md },
 });
 
